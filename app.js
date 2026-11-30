@@ -10,6 +10,7 @@ let deferredInstallPrompt = null;
 let previousMatchType = $('matchType').value || '';
 let validationStarted = false;
 let suspendAutoCalculation = false;
+let secondOversManuallyEdited = false;
 let uploadInProgress = false;
 
 const MATCH_TYPES = {
@@ -75,7 +76,7 @@ function addEventRow(containerId, row = {}) {
     handleCoreInputChange();
   });
   wrapper.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
-    if (containerId === 'firstEvents') syncSecondOversFromFirst();
+    if (containerId === 'firstEvents') syncSecondOversFromFirst({ resetManual: true });
     handleCoreInputChange();
   }));
   container.appendChild(wrapper);
@@ -138,23 +139,23 @@ function firstInningsAllocationPreview() {
   }
 }
 
-function syncSecondOversFromFirst() {
-  // The chasing side starts with the first-innings allocation after all
-  // first-innings interruption losses have been applied.
+function syncSecondOversFromFirst({ resetManual = false } = {}) {
+  // Suggest the chase allocation from first-innings losses. The umpire may
+  // override it when the time-based Over Calcs establish a shorter limit.
+  if (resetManual) secondOversManuallyEdited = false;
+  if (secondOversManuallyEdited) return;
   const allocation = firstInningsAllocationPreview();
   $('secondOvers').value = allocation.valid ? allocation.remainingOvers : '';
-  $('autoSecondOvers').checked = true;
 }
-$('autoSecondOvers').addEventListener('change', () => {
-  syncSecondOversFromFirst();
+$('firstOvers').addEventListener('input', () => {
+  syncSecondOversFromFirst({ resetManual: true });
   handleCoreInputChange();
 });
-$('firstOvers').addEventListener('input', () => {
-  syncSecondOversFromFirst();
+$('secondOvers').addEventListener('input', () => {
+  secondOversManuallyEdited = true;
   handleCoreInputChange();
 });
 $('firstRuns').addEventListener('input', handleCoreInputChange);
-$('secondOvers').addEventListener('input', handleCoreInputChange);
 $('minOversPerSide').addEventListener('input', handleCoreInputChange);
 $('penaltyRuns').addEventListener('input', handleCoreInputChange);
 $('matchName').addEventListener('input', handleCoreInputChange);
@@ -167,6 +168,7 @@ function applyMatchType(type, { presetOvers = true, preserveOtherMinimum = false
   const selected = !!type;
   $('firstOvers').disabled = !selected;
   $('minOversPerSide').disabled = !selected;
+  $('secondOvers').disabled = !selected;
   $('minOversPerSide').readOnly = isFixedMinimum;
   if (!selected) {
     $('firstOvers').value = '';
@@ -381,8 +383,19 @@ function validateFormControls() {
       add('penaltyRuns', 'Penalty runs must be a whole number from 0 to 999.');
     }
   }
-  const allocation = firstInningsAllocationPreview();
-  const secondOvers = allocation.valid ? parseOvers(allocation.remainingOvers) : null;
+  let secondOvers = null;
+  const secondOversText = $('secondOvers').value.trim();
+  if (!secondOversText) {
+    add('secondOvers', 'Enter the actual second-innings overs allocated.');
+  } else {
+    try {
+      secondOvers = parseOvers(secondOversText, 'Second-innings overs allocated');
+      if (secondOvers <= 0 || secondOvers > 100) throw new Error('must be greater than 0 and no more than 100 overs');
+    } catch (error) {
+      add('secondOvers', error.message);
+      secondOvers = null;
+    }
+  }
 
   if (firstOvers != null) {
     errors.push(...validateEventRows('firstEvents', firstOvers, 'First innings', Number.isFinite(firstRuns) ? firstRuns : null));
@@ -405,10 +418,8 @@ function collectInput() {
   const firstRows = readEventRows('firstEvents');
   const secondRows = readEventRows('secondEvents');
   const firstEvents = prepareEvents(firstRows, firstOvers, 'First innings');
-  const allocation = firstInningsAllocationPreview();
-  if (!allocation.valid) throw new Error(allocation.message);
-  const secondOvers = parseOvers(allocation.remainingOvers);
-  syncSecondOversFromFirst();
+  const secondOversNotation = $('secondOvers').value.trim();
+  const secondOvers = parseOvers(secondOversNotation, 'Second-innings overs allocated');
   const secondEvents = prepareEvents(secondRows, secondOvers, 'Second innings');
   const minOversPerSide = Number($('minOversPerSide').value);
   return {
@@ -418,11 +429,11 @@ function collectInput() {
     matchType: $('matchType').value,
     matchTypeLabel: currentMatchTypeLabel(),
     minOversPerSide,
-    autoSecondOvers: true,
+    autoSecondOvers: !secondOversManuallyEdited,
     firstOvers,
     firstRuns,
     secondOvers,
-    secondOversNotation: allocation.remainingOvers,
+    secondOversNotation,
     penaltyRuns: Number($('penaltyRuns').value || 0),
     firstEvents,
     secondEvents,
@@ -562,6 +573,7 @@ $('resetButton').addEventListener('click', () => {
   $('minOversPerSide').disabled = true;
   $('minimumOversHelp').textContent = 'ODI defaults to 20; T20 defaults to 5.';
   $('autoSecondOvers').checked = true;
+  secondOversManuallyEdited = false;
   $('secondOvers').value = '';
   $('secondOvers').disabled = true;
   $('penaltyRuns').value = '0';
@@ -596,7 +608,7 @@ function safeFilename(value) {
 }
 function scenarioDocument() {
   if (!currentInput || !currentResult) throw new Error('Calculate a match first.');
-  return { app: 'DLS 6.0 Umpire Calculator', appVersion: '0.5.3', exportedAt: new Date().toISOString(), input: currentInput, resultSummary: { target: currentResult.target, lambda: currentResult.lambda, adjustmentFactor: currentResult.adjustmentFactor, noResult: currentResult.noResult } };
+  return { app: 'DLS 6.0 Umpire Calculator', appVersion: '1.0.7', exportedAt: new Date().toISOString(), input: currentInput, resultSummary: { target: currentResult.target, lambda: currentResult.lambda, adjustmentFactor: currentResult.adjustmentFactor, noResult: currentResult.noResult } };
 }
 function getReportReadiness() {
   return evaluateReportReadiness({
@@ -934,6 +946,7 @@ function loadScenario(input) {
   $('firstRuns').value = input.firstRuns;
   $('minOversPerSide').value = input.minOversPerSide ?? (MATCH_TYPES[matchType]?.minOvers ?? '');
   $('autoSecondOvers').checked = true;
+  secondOversManuallyEdited = false;
   $('secondOvers').value = String(input.firstOvers);
   $('penaltyRuns').value = input.penaltyRuns ?? 0;
   $('firstEvents').replaceChildren();
@@ -944,6 +957,10 @@ function loadScenario(input) {
   if (!$('secondEvents').children.length) addEventRow('secondEvents');
   updateEmptyMessages();
   syncSecondOversFromFirst();
+  if (input.autoSecondOvers === false && input.secondOvers != null) {
+    $('secondOvers').value = input.secondOversNotation || formatOvers(input.secondOvers);
+    secondOversManuallyEdited = true;
+  }
   suspendAutoCalculation = false;
   validationStarted = true;
   calculateAndDisplay({ scroll: true });
