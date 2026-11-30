@@ -799,3 +799,24 @@ The project owner confirmed the Development implementation produced the expected
 
 **Post-deployment verification:** Confirm the live Production application and installed PWA refresh to Build 1.0.7, then repeat the USSA B regression scenario and verify that a saved match still synchronises to the private archive.
 
+### Build 1.0.8 — Blank wickets fields and text entry for overs lost
+
+**Date:** 30 November 2026  
+**Product version:** 2.0  
+**Status:** Promoted to Production following Development implementation and explicit approval.
+
+**Changes introduced:**
+- Remove the default **0** from the **Wickets down** fields in both innings' interruption rows. New rows and rows without a saved wickets value start blank; enter **0** explicitly when no wickets have fallen.
+- Keep **Overs lost** as a text-entry field and remove the numeric-only mobile input hint so an umpire can enter **A/a** using a standard mobile keyboard. Numeric overs-lost values remain accepted.
+- Retain the existing DLS 6.0 engine handling of **A/a** as all remaining overs lost; that calculation behaviour was already included in Build 1.0.7.
+- Preserve all Production-only settings, archive configuration, and interface elements.
+- Advanced the Production service-worker cache from `dls60-umpire-shell-v22` to `dls60-umpire-shell-v23`.
+
+**Production implementation:**
+- Repository: `Jou-Ma/dls60-umpire`, branch `main`.
+- Updated `app.js`, `index.html`, `match-record.js`, and `sw.js`.
+- No changes to the DLS calculation engine.
+
+**Production release:** Version 2.0 · Build 1.0.8.
+
+**Post-deployment check:** Confirm the live app and installed PWA refresh to Build 1.0.8; verify both interruption rows start with blank wickets fields and that **A/a** can be entered in Overs lost on desktop and mobile.
