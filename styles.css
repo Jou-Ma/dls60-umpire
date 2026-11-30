@@ -277,3 +277,20 @@
 
 #results.dev-results-compact .result-heading{display:none}
 
+
+/* Align second-innings allocation with the first-innings total-runs field. */
+#matchForm.dev-form-compact>section:nth-of-type(2)>.second-overs-allocation{
+  grid-column:1 !important;
+  grid-row:3 !important;
+  justify-self:start;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:33.3333%;
+  min-width:0;
+  max-width:100%;
+  margin:2px 0 0;
+}
+#matchForm.dev-form-compact>section:nth-of-type(2)>.second-overs-allocation>.field{
+  width:100%;
+  min-width:0;
+}
