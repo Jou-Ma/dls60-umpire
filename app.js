@@ -1399,3 +1399,22 @@ appTabButtons.forEach((button, index) => {
     }
   });
 });
+
+
+// Version 2.0 · Build 1.0.10: compact and expanded DLS form presentation.
+// The same live form controls are retained; only presentation classes change.
+const formModeButton = document.getElementById('formModeButton');
+const matchFormElement = document.getElementById('matchForm');
+const resultsElement = document.getElementById('results');
+let compactFormMode = true;
+function setFormMode(compact) {
+  compactFormMode = compact;
+  matchFormElement?.classList.toggle('dev-form-compact', compact);
+  resultsElement?.classList.toggle('dev-results-compact', compact);
+  if (formModeButton) {
+    formModeButton.textContent = compact ? 'Expanded' : 'Compact';
+    formModeButton.setAttribute('aria-pressed', String(!compact));
+  }
+}
+setFormMode(true);
+formModeButton?.addEventListener('click', () => setFormMode(!compactFormMode));

@@ -846,3 +846,28 @@ The project owner confirmed the Development implementation produced the expected
 **Production release:** Version 2.0 · Build 1.0.9.
 
 **Post-deployment check:** Confirm the live app and installed PWA refresh to Build 1.0.9; verify the report follows both Par Score Reference tables and repeat the three final-stoppage result comparisons.
+
+
+### Build 1.0.10 — Expanded / Compact form view
+
+**Date:** 30 November 2026  
+**Product version:** 2.0  
+**Status:** Promoted following successful Development testing on Windows and Android and explicit approval.
+
+**Changes introduced:**
+- Add an **Expanded / Compact** toggle beside **Reset form** on the DLS 6.0 tab.
+- Open the DLS form in Compact mode by default to reduce scrolling. Selecting **Expanded** restores the full form presentation; the control then offers **Compact**.
+- Keep a single set of form controls, IDs, validation, event handlers and calculation state. The change affects presentation only.
+- Preserve the Production blue theme, calculation engine, match-report behaviour, archive configuration and all other Production-only settings.
+- Advance the Production service-worker cache from dls60-umpire-shell-v24 to dls60-umpire-shell-v25.
+
+**Development acceptance:** The project owner tested and confirmed the toggle on Windows and Android.
+
+**Production implementation:**
+- Repository: Jou-Ma/dls60-umpire, release branch merged to main.
+- Updated index.html, app.js, styles.css, sw.js, README.md and this release history.
+- No DLS calculation-engine changes.
+
+**Production release:** Version 2.0 · Build 1.0.10.
+
+**Post-deployment check:** Confirm the live app and installed PWA show Build 1.0.10, open in Compact mode, switch to Expanded and back to Compact, and verify the calculation workflow remains intact on desktop and Android.

@@ -1,7 +1,7 @@
 # DLS 6.0 Umpire Calculator — Version 2.0
 
 **Release:** Version 2.0  
-**Included build:** 1.0.9  
+**Included build:** 1.0.10  
 **Calculation model:** DLS 6.0  
 **Application type:** Offline-first Progressive Web App (PWA)
 
@@ -135,3 +135,12 @@ Build 1.0.4 corrects a duplicated minimum-overs phrase on the A4 match report Fo
 - When the chase is concluded by an interruption, the target and runs-to-win remain visible and the result is shown against the par score at the final stoppage.
 - Team names are used when entered; otherwise Team 1 and Team 2 are shown.
 - Production cache: `dls60-umpire-shell-v24`.
+
+
+## Version 2.0 · Build 1.0.10 — Expanded / Compact form view
+
+- Adds an **Expanded / Compact** toggle beside **Reset form** on the DLS 6.0 tab.
+- The calculator opens in Compact mode to reduce scrolling; selecting **Expanded** restores the full form layout. The button then changes to **Compact**.
+- Both views use the same form controls, IDs, validation, event handlers and calculation state. No calculation-engine or match-report logic changes are included.
+- Promoted after the project owner tested and confirmed the Development behaviour on Windows and Android.
+- Advances the Production service-worker cache to dls60-umpire-shell-v25.
