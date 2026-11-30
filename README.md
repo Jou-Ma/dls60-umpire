@@ -1,7 +1,7 @@
 # DLS 6.0 Umpire Calculator — Version 2.0
 
 **Release:** Version 2.0  
-**Included build:** 1.0.4  
+**Included build:** 1.0.9  
 **Calculation model:** DLS 6.0  
 **Application type:** Offline-first Progressive Web App (PWA)
 
@@ -128,3 +128,10 @@ Build 1.0.4 corrects a duplicated minimum-overs phrase on the A4 match report Fo
 - Renames the second tab to **Over Calcs**.
 - Adds the reduced-innings T20 Powerplay reference table for 5–20 overs, with cricket overs.balls notation and the USSA B T20 Playing Conditions 2026 clause 27.7.6 source.
 - No DLS calculation-engine or Over Calcs formula changes.
+
+## Version 2.0 · Build 1.0.9 — Final-stoppage result and report layout
+
+- The Match Report now follows the Par Score Reference tables.
+- When the chase is concluded by an interruption, the target and runs-to-win remain visible and the result is shown against the par score at the final stoppage.
+- Team names are used when entered; otherwise Team 1 and Team 2 are shown.
+- Production cache: `dls60-umpire-shell-v24`.
