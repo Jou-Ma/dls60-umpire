@@ -820,3 +820,29 @@ The project owner confirmed the Development implementation produced the expected
 **Production release:** Version 2.0 · Build 1.0.8.
 
 **Post-deployment check:** Confirm the live app and installed PWA refresh to Build 1.0.8; verify both interruption rows start with blank wickets fields and that **A/a** can be entered in Overs lost on desktop and mobile.
+
+
+### Build 1.0.9 — Final-stoppage result and report layout
+
+**Date:** 30 November 2026  
+**Product version:** 2.0  
+**Status:** Promoted to Production following Development acceptance and explicit approval.
+
+**Changes introduced:**
+- Move the **DLS Match Report** section below the **Par Score Reference** tables, keeping the calculation output and reference tables together before report entry.
+- When second-innings interruptions reduce the remaining allocation to **0.0 overs**, continue to display the **Second Innings Target** and **Runs to win**, and also display the match result based on the chasing team's score and the DLS par score at the final stoppage.
+- Show the result as the chasing team winning by runs when its score is above par, the first-innings team winning by runs when below par, or **Match Tied** when equal. Include the par score at the end in the result text.
+- Use the team names entered in the match-report details; if not supplied, display **Team 1** and **Team 2**.
+- Preserve the Production blue theme, archive configuration, existing DLS engine, and other Production-only settings.
+- Advanced the Production service-worker cache from `dls60-umpire-shell-v23` to `dls60-umpire-shell-v24`.
+
+**Development acceptance:** The project owner reviewed the Development implementation and confirmed acceptance. The agreed examples were: 101 against a par of 84 = Team 2 win by 17 runs; 80 against a par of 84 = Team 1 win by 4 runs; 84 against a par of 84 = Match Tied. These are targeted scenario checks, not exhaustive verification of every possible input combination.
+
+**Production implementation:**
+- Repository: `Jou-Ma/dls60-umpire`, branch `main`.
+- Updated `app.js`, `index.html`, `styles.css`, `sw.js`, and this release history.
+- No DLS calculation-engine changes.
+
+**Production release:** Version 2.0 · Build 1.0.9.
+
+**Post-deployment check:** Confirm the live app and installed PWA refresh to Build 1.0.9; verify the report follows both Par Score Reference tables and repeat the three final-stoppage result comparisons.
