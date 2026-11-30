@@ -2,11 +2,11 @@
 
 **Document status:** Living development and release record; reconstructed from project conversations and available Git history  
 **Application status:** Version 2.0 released  
-**Production baseline:** Version 2.0 · Build 1.0.4  
+**Production baseline:** Version 2.0 · Build 1.0.7  
 **Previous release:** Version 1.0 · Build 0.5.4  
 **Calculation standard:** ICC DLS 6.0  
 **Current product version:** 2.0  
-**History coverage:** Initial prototype through Version 2.0 · Build 1.0.4 (22 November 2026)
+**History coverage:** Initial prototype through Version 2.0 · Build 1.0.7 (30 November 2026)
 
 > **Record-keeping note:** The early builds (0.1.0–0.5.0) were developed and discussed in the project conversation. The GitHub repository does not preserve a complete, one-commit-per-build source history for those early iterations; some source files were uploaded in batches. Their entries below are therefore reconstructed from contemporaneous project notes and user testing, not represented as verified individual Git commits. Git commit timestamps are recorded where available. All dates are 15 November 2026 (South African local date); exact times are shown only where supported by Git commit timestamps.
 
@@ -764,3 +764,38 @@ The user stated that completion of the release documentation was the condition f
 - `app.js` and the dedicated PowerPlay Tables renderer were not changed.
 
 **Production release:** Version 2.0 · Build 1.0.6.
+
+### Build 1.0.7 — All-remaining-overs-lost handling and editable chase allocation
+
+**Date:** 30 November 2026  
+**Product version:** 2.0  
+**Status:** Promoted to Production following successful Development acceptance testing and explicit approval.
+
+**Problem addressed:** During a real USSA B match, the first innings ended after 19.4 overs when lightning caused the final 0.2 overs to be lost. Entering the DLS 6.0 all-remaining-overs-lost marker (**A/a**) was not handled correctly by the Production worksheet. The resulting target and automatically fixed second-innings allocation did not reflect the actual time available for the chase.
+
+**Changes introduced:**
+- Recognise **A/a** in the **Overs lost** field as all remaining overs lost in that innings.
+- Preserve the DLS first-innings calculation when an innings is terminated by that marker.
+- Show **Second-innings overs allocated** as an editable field. The initial suggestion is derived from the first-innings calculation, but the umpire can enter the actual chase allocation established from the Over Calcs / available-time calculation.
+- Use the entered allocation consistently for second-innings validation, DLS target calculation, saved match data and report details.
+- Retain the Production blue theme, private match-archive endpoint and credentials, existing archive workflow, Over Calcs, PowerPlay Tables, and other Production-only settings.
+- Advanced the Production service-worker cache from `dls60-umpire-shell-v21` to `dls60-umpire-shell-v22`.
+
+**Development acceptance tests:** The project owner compared the following outputs with the official ICC DLS 6.0 application and confirmed all passed:
+1. First innings 113 after 19.4 overs, 6 wickets, Overs Lost/Side **A**: suggested chase allocation 19 overs; target 113.
+2. Same inputs, changing only the stoppage position to 19.1 overs: target 116.
+3. USSA B regression scenario: 134/6 after 19.4 overs, final 0.2 overs lost using **A**; first-innings target 133. The independently entered second-innings allocation of 15 overs produced a target of 113.
+4. Additional scenario: first-innings total 89, stoppage at 15.5 overs, Overs Lost **A**, second-innings allocation 15 overs; target 99.
+
+The project owner confirmed the Development implementation produced the expected result in all four scenarios. These are targeted manual comparisons, not exhaustive verification of every possible input combination.
+
+**Production implementation:**
+- Repository: `Jou-Ma/dls60-umpire`, branch `main`.
+- Updated `engine.js`, `app.js`, `index.html`, `match-record.js`, and `sw.js`.
+- Production archive configuration and Production-specific interface elements were retained; Development-only configuration was not copied.
+- Production service-worker cache advanced to v22.
+
+**Production release:** Version 2.0 · Build 1.0.7.
+
+**Post-deployment verification:** Confirm the live Production application and installed PWA refresh to Build 1.0.7, then repeat the USSA B regression scenario and verify that a saved match still synchronises to the private archive.
+
