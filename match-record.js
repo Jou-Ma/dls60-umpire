@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.3';
+export const APP_VERSION = '1.0.7';
 
 export function normaliseCapturer(firstName, surname) {
   const first = String(firstName ?? '').trim().replace(/\s+/g, ' ') || 'Name';
