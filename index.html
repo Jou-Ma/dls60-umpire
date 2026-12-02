@@ -70,13 +70,13 @@
       <section class="panel">
         <div class="panel-heading">
           <div><div class="step-label">02 · FIRST INNINGS</div><h2>Batting first interruptions</h2><p class="panel-hint">Enter the over position and wickets at each stoppage. Overs bowled is cumulative from the start of the innings.</p></div>
-          <button class="button button-outline" id="addFirstEvent" type="button"><span class="plus">＋</span> Add event</button>
+          
         </div>
         <div class="field-grid field-grid-2 innings-score-grid">
           <label class="field"><span>First-innings total runs</span><input id="firstRuns" type="number" min="0" max="999" step="1" placeholder="Enter final innings total" required><small class="field-error" aria-live="polite"></small></label>
         </div>
-        <div id="firstEvents" class="event-list"></div>
-        <div id="firstEmpty" class="empty-events">No first-innings interruptions entered.</div>
+        <div class="event-table-wrap"><table class="event-table" aria-label="First innings interruption events"><thead><tr><th scope="col">Overs bowled</th><th scope="col">Runs</th><th scope="col">Wickets</th><th scope="col">Overs lost</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="firstEvents"></tbody></table></div><p class="event-table-note">Use A in Overs lost to indicate all remaining overs.</p>
+        <div id="firstEmpty" class="empty-events">No first-innings interruptions entered. <button id="addFirstEventEmpty" class="add-event empty-add-event" type="button">+</button></div>
         <div class="field-grid field-grid-2 innings-score-grid second-overs-allocation">
           <label class="field"><span>Second-innings overs allocated</span><input id="secondOvers" type="text" inputmode="decimal" placeholder="Calculated from first innings" required><small class="field-error" aria-live="polite"></small></label>
         </div>
@@ -85,10 +85,10 @@
       <section class="panel">
         <div class="panel-heading">
           <div><div class="step-label">03 · SECOND INNINGS</div><h2>Chasing-team interruptions</h2><p class="panel-hint">Enter the over position and wickets at each stoppage. Each event's overs lost is its individual loss, not a cumulative total.</p></div>
-          <button class="button button-outline" id="addSecondEvent" type="button"><span class="plus">＋</span> Add event</button>
+          
         </div>
-        <div id="secondEvents" class="event-list"></div>
-        <div id="secondEmpty" class="empty-events">No second-innings interruptions entered.</div>
+        <div class="event-table-wrap"><table class="event-table" aria-label="Second innings interruption events"><thead><tr><th scope="col">Overs bowled</th><th scope="col">Runs</th><th scope="col">Wickets</th><th scope="col">Overs lost</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="secondEvents"></tbody></table></div><p class="event-table-note">Use A in Overs lost to indicate all remaining overs.</p>
+        <div id="secondEmpty" class="empty-events">No second-innings interruptions entered. <button id="addSecondEventEmpty" class="add-event empty-add-event" type="button">+</button></div>
 <div class="calculated-allocation calculated-allocation-inline"><span>Overs remaining after second-innings interruptions</span><strong id="calculatedSecondOvers">—</strong><small>Calculated from the allocated overs and any second-innings losses</small></div>
         <div class="field-grid field-grid-2 innings-score-grid penalty-award-row">
           <label class="field"><span>Penalty runs awarded to Team 1 while Team 2 is batting <small>optional</small></span><input id="penaltyRuns" type="number" min="0" max="999" step="1" value="0"><small class="field-error" aria-live="polite"></small></label>
@@ -171,7 +171,7 @@
     </section>
 
     <section class="disclaimer">
-      <strong>Release status:</strong> Version 2.0 · Build 1.0.12. Includes a fix to display the chasing team's win by wickets when the revised target is reached before the allocated innings ends, while retaining the end-of-innings runs-margin result. Also includes the approved A4 narrative match report, competition-specific PowerPlay Tables, support for A/a to mark all remaining overs lost, an editable second-innings overs allocation, blank-by-default wickets fields, the tested Expanded / Compact form view, and updated Titans Cricket Umpires branding for the header, installed-app icon and launch screen. The browser engine has been compared with selected outputs from the supplied ICC DLS 6.0 application, including multi-interruption cases and over-by-over / ball-by-ball tables. These are targeted validation scenarios, not exhaustive verification of every possible input combination. For official match decisions, use the authorised DLS application and follow the applicable playing conditions.
+      <strong>Release status:</strong> Version 2.0 · Build 1.0.13. Includes the approved interruption-event tables with row-level add/remove controls and an empty-state recovery button, a fix to DLS match report overs validation for cricket notation, and network-first service-worker updates with offline fallback. Retains the existing calculation engine and production match-archive integration. The browser engine has been compared with selected outputs from the supplied ICC DLS 6.0 application, including multi-interruption cases and over-by-over / ball-by-ball tables. These are targeted validation scenarios, not exhaustive verification of every possible input combination. For official match decisions, use the authorised DLS application and follow the applicable playing conditions.
       <p>DLS is proprietary. This independent tool is not an ICC product and is not certified, endorsed or approved by the ICC. No official DLS software or JAR is distributed with this application.</p>
     </section>
     </section>
@@ -315,7 +315,7 @@
     </section>
 
   </main>
-  <footer class="footer"><span>DLS 6.0 · Offline-first umpire tool</span><span id="appVersion">Version 2.0 · Build 1.0.12</span></footer>
+  <footer class="footer"><span>DLS 6.0 · Offline-first umpire tool</span><span id="appVersion">Version 2.0 · Build 1.0.13</span></footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>
