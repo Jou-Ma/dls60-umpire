@@ -513,3 +513,35 @@
   border-radius:8px;
 }
 .event-table-wrap~.empty-events .empty-add-event{flex:0 0 28px;margin:0}
+
+/* Compact second-innings summary: penalty field on the left; live overs and target/result beside the table. */
+#matchForm.dev-form-compact>section:nth-of-type(3)>.penalty-award-row{grid-column:1;grid-row:4;align-self:start}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls{
+  grid-column:2;
+  grid-row:4;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,208px));
+  gap:12px;
+  align-items:stretch;
+  justify-content:start;
+  min-width:0;
+}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls>.calculated-allocation{
+  width:100%;min-width:0;max-width:208px;margin:0;align-self:stretch;
+}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls>.target-summary-card{
+  min-width:0;max-width:208px;min-height:110px;padding:10px 12px;border-radius:10px;
+  background:var(--navy);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:2px;
+}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls>.target-summary-card.hidden{display:none!important}
+.target-summary-card .target-label{font-size:9px;color:#a9c0df;letter-spacing:.1em}
+.target-summary-card .target-number{font-size:34px;line-height:1.02;font-weight:850;margin:3px 0 0}
+.target-summary-card .target-caption{font-size:11px;color:#c1d1e6}
+.target-summary-card .target-outcome-text{margin-top:7px;padding-top:6px;border-top:1px solid #ffffff35;color:#fff;font-size:11px;font-weight:800;line-height:1.35}
+@media(max-width:700px){
+  #matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls{
+    grid-column:1/-1;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls>.calculated-allocation,
+  #matchForm.dev-form-compact>section:nth-of-type(3)>.second-innings-bottom-controls>.target-summary-card{max-width:none}
+}
