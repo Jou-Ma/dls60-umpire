@@ -89,9 +89,17 @@
         </div>
         <div class="event-table-wrap"><table class="event-table" aria-label="Second innings interruption events"><thead><tr><th scope="col">Overs bowled</th><th scope="col">Runs</th><th scope="col">Wickets</th><th scope="col">Overs lost</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="secondEvents"></tbody></table></div><p class="event-table-note">Use A in Overs lost to indicate all remaining overs.</p>
         <div id="secondEmpty" class="empty-events">No second-innings interruptions entered. <button id="addSecondEventEmpty" class="add-event empty-add-event" type="button">+</button></div>
-<div class="calculated-allocation calculated-allocation-inline"><span>Overs remaining after second-innings interruptions</span><strong id="calculatedSecondOvers">—</strong><small>Calculated from the allocated overs and any second-innings losses</small></div>
-        <div class="field-grid field-grid-2 innings-score-grid penalty-award-row">
+<div class="field-grid field-grid-2 innings-score-grid penalty-award-row">
           <label class="field"><span>Penalty runs awarded to Team 1 while Team 2 is batting <small>optional</small></span><input id="penaltyRuns" type="number" min="0" max="999" step="1" value="0"><small class="field-error" aria-live="polite"></small></label>
+        </div>
+        <div class="second-innings-bottom-controls">
+          <div class="calculated-allocation calculated-allocation-inline"><span>Overs remaining after second-innings interruptions</span><strong id="calculatedSecondOvers">—</strong><small>Calculated from the allocated overs and any second-innings losses</small></div>
+          <div class="target-summary-card hidden" id="matchOutcome" role="status" aria-live="polite">
+            <div class="target-label">SECOND INNINGS TARGET</div>
+            <div class="target-number" id="summaryTargetNumber">—</div>
+            <div class="target-caption">Runs to win</div>
+            <div class="target-outcome-text" id="matchOutcomeText"></div>
+          </div>
         </div>
       </section>
 
@@ -103,12 +111,6 @@
       </div>
       <div id="minimumOversOutcome" class="minimum-overs-outcome hidden" role="status" aria-live="polite"></div>
       <div class="result-grid">
-        <article class="target-card">
-          <div class="target-label">SECOND INNINGS TARGET</div>
-          <div class="target-number" id="targetNumber">—</div>
-          <div class="target-caption">Runs to win</div>
-          <div class="target-outcome hidden" id="matchOutcome" role="status" aria-live="polite"></div>
-        </article>
       </div>
       <div class="resource-summary" id="resourceSummary"></div>
 
@@ -171,7 +173,7 @@
     </section>
 
     <section class="disclaimer">
-      <strong>Release status:</strong> Version 2.0 · Build 1.0.13. Includes the approved interruption-event tables with row-level add/remove controls and an empty-state recovery button, a fix to DLS match report overs validation for cricket notation, and network-first service-worker updates with offline fallback. Retains the existing calculation engine and production match-archive integration. The browser engine has been compared with selected outputs from the supplied ICC DLS 6.0 application, including multi-interruption cases and over-by-over / ball-by-ball tables. These are targeted validation scenarios, not exhaustive verification of every possible input combination. For official match decisions, use the authorised DLS application and follow the applicable playing conditions.
+      <strong>Release status:</strong> Version 2.0 · Build 1.0.14. Refines the compact match-capture layout: penalty runs are positioned separately, overs remaining and the live target/result summary are aligned beside the second-innings interruption table, and the duplicate large target card has been removed. Retains the approved interruption-event tables, report validation fix, calculation engine and production match-archive integration. The browser engine has been compared with selected outputs from the supplied ICC DLS 6.0 application, including multi-interruption cases and over-by-over / ball-by-ball tables. These are targeted validation scenarios, not exhaustive verification of every possible input combination. For official match decisions, use the authorised DLS application and follow the applicable playing conditions.
       <p>DLS is proprietary. This independent tool is not an ICC product and is not certified, endorsed or approved by the ICC. No official DLS software or JAR is distributed with this application.</p>
     </section>
     </section>
