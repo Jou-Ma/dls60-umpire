@@ -31,16 +31,16 @@ function setConnectionStatus() {
   el.classList.toggle('offline', !online);
   el.lastElementChild.textContent = online ? 'Online · offline-ready' : 'Offline · calculating locally';
 }
-window.addEventListener('online', () => { setConnectionStatus();
+window.addEventListener('online', () => { setConnectionStatus(); uploadPendingMatches({ automatic: true }); });
+window.addEventListener('offline', setConnectionStatus);
+setConnectionStatus();
 
 // The footer and release status share the single release definition.
 const versionLabel = `Version ${RELEASE.version} · Build ${RELEASE.build}`;
 const versionFooter = $('appVersion');
 if (versionFooter) versionFooter.textContent = versionLabel;
 const releaseStatus = $('releaseStatus');
-if (releaseStatus) releaseStatus.textContent = RELEASE.notes; uploadPendingMatches({ automatic: true }); });
-window.addEventListener('offline', setConnectionStatus);
-setConnectionStatus();
+if (releaseStatus) releaseStatus.textContent = RELEASE.notes;
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(() => {}));
