@@ -51,7 +51,7 @@ export function evaluateReportReadiness({
       return { eligible: false, code: 'invalid-overs', message: error.message };
     }
     const finalBalls = oversToBalls(finalOvers);
-    const allocationBalls = oversToBalls(Number(result.finalSecondOvers));
+    const allocationBalls = oversToBalls(parseOvers(String(result.finalSecondOvers), 'Revised chase length'));
     if (finalBalls > allocationBalls) {
       return { eligible: false, code: 'overs-over-allocation', message: 'Overs at finish cannot exceed the revised chase length.' };
     }
