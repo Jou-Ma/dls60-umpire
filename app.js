@@ -35,7 +35,7 @@ window.addEventListener('offline', setConnectionStatus);
 setConnectionStatus();
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(() => {}));
 }
 
 window.addEventListener('beforeinstallprompt', (event) => {
@@ -57,14 +57,17 @@ function formatOvers(value) {
 
 function addEventRow(containerId, row = {}) {
   const container = $(containerId);
-  const wrapper = document.createElement('div');
+  const wrapper = document.createElement('tr');
   wrapper.className = 'event-row';
   wrapper.innerHTML = `
-    <label class="event-field"><span>Overs bowled at stoppage</span><input type="text" class="event-overs" inputmode="decimal" placeholder="e.g. 17.3" aria-label="Overs bowled at stoppage"><small class="field-error" aria-live="polite"></small></label>
-    <label class="event-field"><span>Runs at stoppage <small>optional</small></span><input type="number" class="event-score" min="0" max="999" step="1" placeholder="e.g. 125" aria-label="Runs at stoppage"><small class="field-error" aria-live="polite"></small></label>
-    <label class="event-field"><span>Wickets down</span><input type="number" class="event-wickets" min="0" max="10" step="1" placeholder="e.g. 3" aria-label="Wickets down at stoppage"><small class="field-error" aria-live="polite"></small></label>
-    <label class="event-field"><span>Overs lost</span><input type="text" class="event-loss" placeholder="e.g. 4.0 or A" aria-label="Overs lost at interruption" autocapitalize="characters" spellcheck="false"><small>Use A for all remaining overs.</small><small class="field-error" aria-live="polite"></small></label>
-    <button class="remove-event" type="button" aria-label="Remove interruption">×</button>`;
+    <td><div class="event-field"><input type="text" class="event-overs" inputmode="decimal" placeholder="e.g. 17.3" aria-label="Overs bowled at stoppage"><small class="field-error" aria-live="polite"></small></div></td>
+    <td><div class="event-field"><input type="number" class="event-score" min="0" max="999" step="1" placeholder="e.g. 125" aria-label="Runs at stoppage"><small class="field-error" aria-live="polite"></small></div></td>
+    <td><div class="event-field"><input type="number" class="event-wickets" min="0" max="10" step="1" placeholder="e.g. 3" aria-label="Wickets down at stoppage"><small class="field-error" aria-live="polite"></small></div></td>
+    <td><div class="event-field"><input type="text" class="event-loss" placeholder="e.g. 4.0 or A" aria-label="Overs lost at interruption" autocapitalize="characters" spellcheck="false"><small class="field-error" aria-live="polite"></small></div></td>
+    <td class="event-action-cell">
+      <button class="remove-event" type="button" aria-label="Remove interruption" title="Remove row">×</button>
+      <button class="add-event" type="button" aria-label="Add interruption row" title="Add row">+</button>
+    </td>`;
   wrapper.querySelector('.event-overs').value = row.oversBowled ?? '';
   wrapper.querySelector('.event-score').value = row.scoreAtEvent ?? '';
   wrapper.querySelector('.event-wickets').value = row.wickets ?? '';
@@ -74,6 +77,9 @@ function addEventRow(containerId, row = {}) {
     updateEmptyMessages();
     if (containerId === 'firstEvents') syncSecondOversFromFirst();
     handleCoreInputChange();
+  });
+  wrapper.querySelector('.add-event').addEventListener('click', () => {
+    addEventRow(containerId);
   });
   wrapper.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
     if (containerId === 'firstEvents') syncSecondOversFromFirst({ resetManual: true });
@@ -88,15 +94,20 @@ function addEventRow(containerId, row = {}) {
   }
 }
 function updateEmptyMessages() {
-  $('firstEmpty').style.display = $('firstEvents').children.length ? 'none' : 'block';
-  $('secondEmpty').style.display = $('secondEvents').children.length ? 'none' : 'block';
+  $('firstEmpty').style.display = $('firstEvents').children.length ? 'none' : 'flex';
+  $('secondEmpty').style.display = $('secondEvents').children.length ? 'none' : 'flex';
 }
-$('addFirstEvent').addEventListener('click', () => addEventRow('firstEvents'));
-$('addSecondEvent').addEventListener('click', () => addEventRow('secondEvents'));
+$('addFirstEventEmpty').addEventListener('click', () => addEventRow('firstEvents'));
+$('addSecondEventEmpty').addEventListener('click', () => addEventRow('secondEvents'));
 
 // Start a new match with one blank interruption row in each innings.
+// Suppress calculation while the initial rows are being mounted.
+suspendAutoCalculation = true;
 addEventRow('firstEvents');
 addEventRow('secondEvents');
+suspendAutoCalculation = false;
+updateEmptyMessages();
+syncSecondOversFromFirst();
 
 function readEventRows(containerId) {
   return [...$(containerId).querySelectorAll('.event-row')].map(row => ({
