@@ -491,7 +491,7 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
   const matchOutcome = $('matchOutcome');
   $('summaryTargetNumber').textContent = result.target.toLocaleString('en-ZA');
   $('matchOutcomeText').textContent = '';
-  matchOutcome.classList.add('hidden');
+  $('matchOutcomeText').textContent = '';
   if (input.secondEvents.length) {
     const lastEvent = input.secondEvents[input.secondEvents.length - 1];
     const score = Number(lastEvent.scoreAtEvent);
