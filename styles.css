@@ -294,3 +294,222 @@
   width:100%;
   min-width:0;
 }
+
+
+/* Approved interruption event table layout and row controls. */
+.event-table-wrap{grid-column:2;grid-row:2}
+#matchForm.dev-form-compact>section:nth-of-type(2)>.empty-events{grid-column:2;grid-row:3}
+#matchForm.dev-form-compact>section:nth-of-type(2)>.event-table-note{grid-column:2;grid-row:4}
+#matchForm.dev-form-compact>section:nth-of-type(2)>.second-overs-allocation{grid-column:2;grid-row:5}
+#matchForm.dev-form-compact>section:nth-of-type(3){
+  display:grid;
+  grid-template-columns:minmax(155px,.38fr) minmax(0,1.62fr);
+  gap:8px 12px;
+  align-items:start;
+}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.panel-heading,
+#matchForm.dev-form-compact>section:nth-of-type(3)>.penalty-award-row{grid-column:1/-1}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.event-table-wrap{grid-column:2;grid-row:2}
+#matchForm.dev-form-compact>section:nth-of-type(3)>#secondEmpty{grid-column:2;grid-row:3}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.event-table-note{grid-column:2;grid-row:4}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.calculated-allocation{
+  grid-column:2;
+  grid-row:5;
+}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.panel-heading{margin:0}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.innings-score-grid{grid-column:1}
+#matchForm.dev-form-compact>section:nth-of-type(3)>.calculated-allocation{grid-column:2;align-self:stretch}
+
+#matchForm.dev-form-compact .innings-score-grid{
+  grid-template-columns:minmax(0,1fr);
+  max-width:none;
+  margin:0;
+}
+#matchForm.dev-form-compact .event-list{gap:5px}
+#matchForm.dev-form-compact .event-head{padding-bottom:4px;font-size:9px}
+#matchForm.dev-form-compact .event-row{gap:6px}
+#matchForm.dev-form-compact .event-row input{
+  min-height:33px;
+  padding:5px 8px;
+  font-size:12px;
+  border-radius:7px;
+}
+#matchForm.dev-form-compact .remove-event{width:33px;height:33px}
+#matchForm.dev-form-compact .empty-events{padding:8px 10px;font-size:11px}
+#matchForm.dev-form-compact .calculated-allocation{
+  min-height:0;
+  padding:8px 10px;
+  gap:2px;
+}
+#matchForm.dev-form-compact .calculated-allocation strong{font-size:16px}
+#matchForm.dev-form-compact .calculated-allocation small{font-size:9px}
+#matchForm.dev-form-compact .field-grid-bottom{gap:8px}
+@media(max-width:700px){
+  #matchForm.dev-form-compact .match-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #matchForm.dev-form-compact .match-type-row>.field{grid-column:1/-1}
+  #matchForm.dev-form-compact .match-panel .field-grid-bottom>.field{grid-column:span 1}
+}
+@media(max-width:700px){
+  #matchForm.dev-form-compact>section:nth-of-type(2),
+  #matchForm.dev-form-compact>section:nth-of-type(3){display:block}
+  #matchForm.dev-form-compact>section:nth-of-type(2)>.panel-heading,
+  #matchForm.dev-form-compact>section:nth-of-type(3)>.panel-heading{margin-bottom:8px}
+  #matchForm.dev-form-compact>section:nth-of-type(2)>.innings-score-grid{margin-bottom:8px}
+  #matchForm.dev-form-compact>section:nth-of-type(3)>.innings-score-grid{margin-bottom:8px}
+}
+@media(max-width:560px){
+  #matchForm.dev-form-compact .panel{padding:10px 11px;margin:7px 0}
+  #matchForm.dev-form-compact .panel-heading h2{font-size:15px}
+  #matchForm.dev-form-compact .panel-heading .button{min-height:33px;padding:6px 9px;font-size:11px}
+  #matchForm.dev-form-compact .event-row{gap:5px;padding:7px}
+  #matchForm.dev-form-compact .event-row input{min-height:31px}
+  #matchForm.dev-form-compact .remove-event{width:31px;height:31px}
+}
+
+/* Dev Form refinement: continuous white surface, no section title clutter. */
+#matchForm.dev-form-compact{background:#fff;border:1px solid var(--border,#dfe5ec);border-radius:12px;overflow:hidden;padding:0}
+#matchForm.dev-form-compact .panel{background:#fff;border:0;border-radius:0;box-shadow:none;margin:0;padding:10px 12px}
+#matchForm.dev-form-compact>section+section{border-top:1px solid #e6eaf0}
+#matchForm.dev-form-compact .panel-heading h2,#matchForm.dev-form-compact .panel-heading .panel-hint,#matchForm.dev-form-compact .panel-heading .step-label{display:none}
+#matchForm.dev-form-compact .match-panel>.panel-heading{justify-content:flex-end}
+#matchForm.dev-form-compact>section:nth-of-type(2)>.panel-heading,#matchForm.dev-form-compact>section:nth-of-type(3)>.panel-heading{display:flex;justify-content:flex-end;margin:0;padding:0}
+#matchForm.dev-form-compact .panel-heading-actions{margin-left:auto}
+#matchForm.dev-form-compact .match-panel .field-grid-bottom .field-help,#matchForm.dev-form-compact .match-panel .field-grid-bottom .field-hint,#matchForm.dev-form-compact .match-panel .field-grid-bottom small{display:none}
+
+#results.dev-results-compact .result-heading{display:none}
+
+.target-outcome{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff35;color:#ffffff;font-size:15px;font-weight:800;line-height:1.4}.target-outcome.hidden{display:none!important}
+
+
+/* Align second-innings allocation with the first-innings total-runs field. */
+#matchForm.dev-form-compact>section:nth-of-type(2)>.second-overs-allocation{
+  grid-column:1 !important;
+  grid-row:3 !important;
+  justify-self:start;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:2px 0 0;
+}
+#matchForm.dev-form-compact>section:nth-of-type(2)>.second-overs-allocation>.field{
+  width:100%;
+  min-width:0;
+}
+
+
+/* Development: interruption events use one shared table header per innings. */
+.event-table-wrap{width:100%;overflow-x:auto;border:1px solid #e1e7ef;border-radius:10px;background:#fff}
+.event-table{width:100%;min-width:570px;border-collapse:collapse;table-layout:fixed}
+.event-table th{padding:9px 10px;background:#f1f5fa;color:#435570;text-align:left;font-size:10px;font-weight:800;letter-spacing:.045em;text-transform:uppercase;border-bottom:1px solid #dfe6ef}
+.event-table th:nth-child(1){width:22%}
+.event-table th:nth-child(2){width:19%}
+.event-table th:nth-child(3){width:17%}
+.event-table th:nth-child(4){width:25%}
+.event-table th:nth-child(5){width:48px}
+.event-table td{padding:7px 8px;border-bottom:1px solid #edf0f4;vertical-align:middle}
+.event-table tbody tr:last-child td{border-bottom:0}
+.event-table .event-field{display:block;min-width:0}
+.event-table .event-field input{width:100%;min-width:0;min-height:38px;padding:7px 9px;border:1px solid #cfd8e4;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+.event-table .event-field input:focus{outline:none;border-color:#6b95df;box-shadow:0 0 0 3px #2463c81a}
+.event-table .event-field .field-error{display:none}
+.event-table .event-field.is-invalid .field-error{display:block}
+.event-table .event-field.is-invalid input{border-color:var(--red);background:#fff7f6}
+.event-table .event-action-cell{text-align:center}
+.event-table .remove-event{width:32px;height:32px;margin:0}
+.event-table-note{margin:6px 2px 12px;color:#718097;font-size:10px;line-height:1.4}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:560px){.event-table{min-width:540px}.event-table th,.event-table td{padding:6px}.event-table .event-field input{min-height:36px;padding:6px 7px;font-size:12px}}
+
+
+/* Fix table semantics: legacy .event-row grid rules must not apply to table rows. */
+.event-table tbody tr.event-row{
+  display:table-row!important;
+  grid-template:none!important;
+  gap:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.event-table tbody tr.event-row>td{
+  display:table-cell!important;
+  min-width:0;
+  padding:7px 8px!important;
+  border-bottom:1px solid #edf0f4!important;
+  vertical-align:middle!important;
+}
+.event-table tbody tr.event-row:last-child>td{border-bottom:0!important}
+.event-table tbody tr.event-row .event-field{
+  display:block!important;
+  width:100%;
+  min-width:0;
+}
+.event-table tbody tr.event-row .event-field input{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+.event-table tbody tr.event-row .event-action-cell{
+  width:48px;
+  text-align:center;
+}
+.event-table tbody tr.event-row .remove-event{
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  width:32px!important;
+  height:32px!important;
+  padding:0!important;
+}
+
+
+/* Row-level interruption actions: delete followed by add. */
+.event-table th:nth-child(5){width:84px}
+.event-table tbody tr.event-row .event-action-cell{width:84px;white-space:nowrap}
+.event-table .remove-event,.event-table .add-event{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin:0 2px;padding:0;border:1px solid transparent;border-radius:7px;font:inherit;font-size:19px;font-weight:800;line-height:1;cursor:pointer}
+.event-table .remove-event{background:#fff0ef;border-color:#f2ceca;color:#b42318}
+.event-table .remove-event:hover{background:#ffe2df}
+.event-table .add-event{background:#d9f4df;border-color:#b5e5c0;color:#176b35}
+.event-table .add-event:hover{background:#c5edcf}
+.event-table .remove-event:focus-visible,.event-table .add-event:focus-visible{outline:3px solid #78a5f5;outline-offset:2px}
+
+.event-table-wrap~.empty-events .empty-add-event{
+  vertical-align:middle;
+  margin-left:8px;
+}
+.empty-events .empty-add-event{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  height:28px;
+  padding:0;
+  border:1px solid #b5e5c0;
+  border-radius:7px;
+  background:#d9f4df;
+  color:#176b35;
+  font:inherit;
+  font-size:19px;
+  font-weight:800;
+  line-height:1;
+  cursor:pointer;
+}
+.empty-events .empty-add-event:hover{background:#c5edcf}
+.empty-events .empty-add-event:focus-visible{outline:3px solid #78a5f5;outline-offset:2px}
+
+/* Keep the empty-table recovery action on its own line below the table. */
+.event-table-wrap~.empty-events{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  min-height:40px;
+  padding:6px 10px;
+  text-align:right;
+  border:1px dashed #d8e0ea;
+  border-radius:8px;
+}
+.event-table-wrap~.empty-events .empty-add-event{flex:0 0 28px;margin:0}
