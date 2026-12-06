@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DLS 6.0 Umpire Calculator",
-  "short_name": "DLS 6.0",
-  "description": "Private offline-capable DLS 6.0 umpire calculator with full par score tables.",
+  "name": "Electronic Umpire Toolkit",
+  "short_name": "Umpire Toolkit",
+  "description": "Offline-first umpiring resource with DLS 6.0 calculations, interruption calculations and PowerPlay tables.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
