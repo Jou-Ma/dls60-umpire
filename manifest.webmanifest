@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Electronic Umpire Toolkit",
-  "short_name": "Umpire Toolkit",
+  "name": "Electronic Cricket Toolkit",
+  "short_name": "Cricket Toolkit",
   "description": "Offline-first umpiring resource with DLS 6.0 calculations, interruption calculations and PowerPlay tables.",
   "start_url": "./",
   "scope": "./",
