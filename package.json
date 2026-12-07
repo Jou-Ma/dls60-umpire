@@ -1,0 +1,42 @@
+{
+  "name": "electronic-cricket-toolkit-portable",
+  "version": "3.0.0",
+  "description": "Portable Windows edition of Electronic Cricket Toolkit",
+  "main": "electron/main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:portable": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "za.co.electroniccrickettoolkit.portable",
+    "productName": "Electronic Cricket Toolkit",
+    "asar": true,
+    "directories": { "output": "dist" },
+    "files": [
+      "index.html",
+      "styles.css",
+      "app.js",
+      "engine.js",
+      "report.js",
+      "match-record.js",
+      "release.js",
+      "icon.svg",
+      "icon-192.png",
+      "icon-512.png",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "icon-512.png"
+    },
+    "portable": {
+      "artifactName": "Electronic-Cricket-Toolkit-Portable-${version}-x64.exe"
+    }
+  }
+}
