@@ -661,7 +661,11 @@ if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true })
   suspendAutoCalculation = false;
   $('matchType').focus();
 });
-function downloadBlob(filename, content, mime) {
+async function downloadBlob(filename, content, mime) {
+  if (window.toolkitPortable?.saveExport) {
+    // Desktop edition: save beside the portable executable on the USB drive.
+    return window.toolkitPortable.saveExport(filename, content);
+  }
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -858,7 +862,7 @@ $('createMatchReport').addEventListener('click', () => {
   }
 });
 
-$('exportScenario').addEventListener('click', () => {
+$('exportScenario').addEventListener('click', async () => {
   try {
     const enteredName = $('exportFilename').value.trim().replace(/\.json$/i, '');
     if (!enteredName) {
@@ -867,17 +871,20 @@ $('exportScenario').addEventListener('click', () => {
       return;
     }
     // Trigger the download directly from the button's user gesture. No modal prompt.
-    downloadBlob(`${safeFilename(enteredName)}.json`, JSON.stringify(scenarioDocument(), null, 2), 'application/json');
-    $('saveMessage').textContent = 'Download requested. Check your browser downloads.';
+    await downloadBlob(`${safeFilename(enteredName)}.json`, JSON.stringify(scenarioDocument(), null, 2), 'application/json');
+    $('saveMessage').textContent = window.toolkitPortable ? 'Match data saved beside the portable Toolkit on the flash drive.' : 'Download requested. Check your browser downloads.';
   } catch (error) { $('saveMessage').textContent = error.message; }
 });
-$('exportCsv').addEventListener('click', () => {
+$('exportCsv').addEventListener('click', async () => {
   if (!currentResult) return;
   const rows = $('exportCsv').dataset.table === 'balls' ? currentResult.ballRows : currentResult.overRows;
   const header = ['Overs bowled', 'Overs remaining', ...Array.from({ length: 10 }, (_, i) => `${i} wickets`)];
   const lines = [header, ...rows.map(row => [row.oversBowled, row.oversRemaining, ...row.par])]
     .map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(','));
-  downloadBlob(`${safeFilename(currentInput?.matchName)}-${$('exportCsv').dataset.table}-par-scores.csv`, lines.join('\r\n'), 'text/csv;charset=utf-8');
+  try {
+    await downloadBlob(`${safeFilename(currentInput?.matchName)}-${$('exportCsv').dataset.table}-par-scores.csv`, lines.join('\r\n'), 'text/csv;charset=utf-8');
+    if (window.toolkitPortable) $('saveMessage').textContent = 'CSV saved beside the portable Toolkit on the flash drive.';
+  } catch (error) { $('saveMessage').textContent = error.message; }
 });
 
 const STORAGE_KEY = 'dls60-umpire-saved-v1';
