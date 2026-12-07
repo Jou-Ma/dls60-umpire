@@ -493,6 +493,8 @@ function prettyOvers(decimal) {
 function displayResult(input, result, { scroll = true, resetReport = false } = {}) {
   currentInput = input;
   currentResult = result;
+  $('exportScenario').disabled = false;
+  if (!$('exportFilename').value.trim()) $('exportFilename').value = safeFilename(input.matchName || 'dls-match');
   $('results').classList.remove('hidden');
   $('resultTitle').textContent = input.matchName || (result.noResult ? 'No result' : 'Revised target');
   $('resultSub').textContent = `${input.matchTypeLabel} · First innings: ${input.firstOvers} overs / ${input.firstRuns} runs · chasing allocation: ${formatOvers(input.secondOvers)} overs`;
@@ -627,6 +629,8 @@ $('resetButton').addEventListener('click', () => {
   suspendAutoCalculation = true;
   validationStarted = false;
   $('matchName').value = '';
+  $('exportFilename').value = '';
+  $('exportScenario').disabled = true;
   $('reportCapturerFullName').value = '';
   $('matchType').value = '';
   previousMatchType = '';
@@ -855,8 +859,17 @@ $('createMatchReport').addEventListener('click', () => {
 });
 
 $('exportScenario').addEventListener('click', () => {
-  try { downloadBlob(`${safeFilename(currentInput?.matchName)}.json`, JSON.stringify(scenarioDocument(), null, 2), 'application/json'); }
-  catch (error) { $('saveMessage').textContent = error.message; }
+  try {
+    const enteredName = $('exportFilename').value.trim().replace(/\\.json$/i, '');
+    if (!enteredName) {
+      $('saveMessage').textContent = 'Enter a filename before exporting.';
+      $('exportFilename').focus();
+      return;
+    }
+    // Trigger the download directly from the button's user gesture. No modal prompt.
+    downloadBlob(`${safeFilename(enteredName)}.json`, JSON.stringify(scenarioDocument(), null, 2), 'application/json');
+    $('saveMessage').textContent = 'Download requested. Check your browser downloads.';
+  } catch (error) { $('saveMessage').textContent = error.message; }
 });
 $('exportCsv').addEventListener('click', () => {
   if (!currentResult) return;
