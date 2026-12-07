@@ -850,3 +850,8 @@
 
 /* Fit the Electronic Umpire Toolkit brand comfortably in the compact mobile header. */
 @media(max-width:560px){.brand-title{font-size:14px;letter-spacing:0}.brand-subtitle{font-size:9px}}
+
+
+/* Editable JSON export filename. */
+.export-filename{width:min(260px,100%);min-height:40px;padding:8px 10px;border:1px solid #cfd8e4;border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.export-filename:focus{outline:3px solid #78a5f5;outline-offset:2px}
