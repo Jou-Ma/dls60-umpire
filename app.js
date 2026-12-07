@@ -860,7 +860,7 @@ $('createMatchReport').addEventListener('click', () => {
 
 $('exportScenario').addEventListener('click', () => {
   try {
-    const enteredName = $('exportFilename').value.trim().replace(/\\.json$/i, '');
+    const enteredName = $('exportFilename').value.trim().replace(/\.json$/i, '');
     if (!enteredName) {
       $('saveMessage').textContent = 'Enter a filename before exporting.';
       $('exportFilename').focus();
