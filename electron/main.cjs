@@ -36,6 +36,10 @@ ipcMain.handle('portable:open-export-folder', async () => {
   await shell.openPath(directory);
 });
 
+// Keep Chromium profile, local storage and other app state on the USB drive.
+// The portable launcher supplies PORTABLE_EXECUTABLE_DIR at runtime.
+app.setPath('userData', path.join(getPortableDirectory(), 'ToolkitData'));
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
