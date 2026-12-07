@@ -33,7 +33,6 @@
     ],
     "win": {
       "target": [{ "target": "portable", "arch": ["x64"] }],
-      "icon": "icon-512.png"
     },
     "portable": {
       "artifactName": "Electronic-Cricket-Toolkit-Portable-${version}-x64.exe"
