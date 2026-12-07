@@ -35,6 +35,13 @@
     </nav>
     <section class="app-tab-panel active" id="tab-dls" role="tabpanel" aria-labelledby="tab-button-dls">
 
+    <div class="match-file-toolbar">
+      <label class="button button-secondary file-button"><span aria-hidden="true">↥</span> Load Match from File<input id="importScenario" type="file" accept="application/json,.json" hidden></label>
+      <input id="exportFilename" class="export-filename" type="text" aria-label="Export filename" placeholder="Match filename" autocomplete="off" spellcheck="false">
+      <button id="exportScenario" class="button button-secondary" type="button" disabled>Export Match Data (JSON)</button>
+      <span id="saveMessage" class="save-message" role="status" aria-live="polite"></span>
+    </div>
+
     <form id="matchForm" novalidate>
       <section class="panel match-panel">
         <div class="panel-heading">
@@ -155,16 +162,12 @@
         </div>
       </section>
 
-      <div class="output-actions">
-        <button id="saveScenario" class="button button-primary" type="button">Save match on this device</button>
-        <input id="exportFilename" class="export-filename" type="text" aria-label="Export filename" placeholder="Match filename" autocomplete="off" spellcheck="false">
-        <button id="exportScenario" class="button button-secondary" type="button" disabled>Export Match Data (JSON)</button>
-        <label class="button button-secondary file-button">Import match JSON<input id="importScenario" type="file" accept="application/json,.json" hidden></label>
+      <div class="output-actions legacy-match-controls" hidden aria-hidden="true">
+        <button id="saveScenario" class="button button-primary" type="button" hidden>Save match on this device</button>
       </div>
-      <div id="saveMessage" class="save-message" aria-live="polite"></div>
     </section>
 
-    <section class="panel saved-panel">
+    <section class="panel saved-panel" hidden aria-hidden="true">
       <div class="panel-heading"><div><div class="step-label">LOCAL STORAGE</div><h2>Saved matches</h2><p class="panel-hint">Stored only in this browser on this device.</p></div><button id="clearSaved" class="button button-quiet" type="button">Clear saved</button></div>
       <div id="savedList" class="saved-list"><div class="empty-events">No saved matches yet.</div></div>
       <div class="upload-box">
