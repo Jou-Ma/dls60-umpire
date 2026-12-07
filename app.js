@@ -1041,7 +1041,7 @@ function loadScenario(input) {
   }
   suspendAutoCalculation = false;
   validationStarted = true;
-  calculateAndDisplay({ scroll: true });
+  calculateAndDisplay({ scroll: false });
 }function currentReportDetails() {
   return {
     finalRuns: $('secondFinalRuns').value.trim() === '' ? null : Number($('secondFinalRuns').value),
