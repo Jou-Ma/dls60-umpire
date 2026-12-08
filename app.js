@@ -1,5 +1,5 @@
 import { calculateMatch, parseOvers, prepareEvents, ballsToOvers, oversToBalls, deriveSecondOvers } from './engine.js';
-import { evaluateReportReadiness, describeReportOutcome } from './report.js';
+import { evaluateReportReadiness, describeReportOutcome, describeInterruptionOutcome } from './report.js';
 import { createMatchArchiveRecord } from './match-record.js';
 import { RELEASE } from './release.js';
 
@@ -501,49 +501,16 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
   const matchOutcome = $('matchOutcome');
   $('summaryTargetNumber').textContent = result.target.toLocaleString('en-ZA');
   $('matchOutcomeText').textContent = '';
-  $('matchOutcomeText').textContent = '';
-  if (input.secondEvents.length) {
-    const lastEvent = input.secondEvents[input.secondEvents.length - 1];
-    const score = Number(lastEvent.scoreAtEvent);
-    const wickets = Number(lastEvent.wickets);
-    const stoppageRow = result.ballRows[0];
-    const parScoreAtStoppage = stoppageRow?.par?.[wickets];
-    const firstTeam = $('reportFirstTeam')?.value.trim() || 'Team 1';
-    const secondTeam = $('reportSecondTeam')?.value.trim() || 'Team 2';
-
-    if (Number.isInteger(score) && Number.isFinite(Number(parScoreAtStoppage))) {
-      const par = Number(parScoreAtStoppage);
-      const inningsComplete = stoppageRow?.oversRemaining === '0.0';
-
-      // DLS results are expressed as a runs margin, including when the
-      // revised target is reached before the allocated innings is complete.
-      // Use the par score for the actual stoppage ball and wickets, not the
-      // ordinary wickets-remaining result used in conventional scorecards.
-      if (!inningsComplete && score >= result.target) {
-        const outcomeText = score > par
-          ? `${secondTeam} win by ${score - par} runs`
-          : score < par
-            ? `${firstTeam} win by ${par - score} runs`
-            : 'Match Tied';
-        $('matchOutcomeText').textContent = outcomeText;
-        matchOutcome.classList.remove('hidden');
-      } else if (inningsComplete) {
-        const outcomeText = score > par
-          ? `${secondTeam} win by ${score - par} runs`
-          : score < par
-            ? `${firstTeam} win by ${par - score} runs`
-            : 'Match Tied';
-        $('matchOutcomeText').textContent = outcomeText;
-        matchOutcome.classList.remove('hidden');
-      } else if (!result.noResult) {
-        const runsRequired = result.target - score;
-        const oversRemaining = stoppageRow?.oversRemaining;
-        if (runsRequired > 0 && oversRemaining && oversRemaining !== '0.0') {
-          $('matchOutcomeText').textContent = `${secondTeam} need ${runsRequired.toLocaleString('en-ZA')} more runs (in ${oversRemaining} overs)`;
-          matchOutcome.classList.remove('hidden');
-        }
-      }
-    }
+  matchOutcome.classList.add('hidden');
+  const liveOutcome = describeInterruptionOutcome({
+    result,
+    secondEvents: input.secondEvents,
+    chasingTeam: $('reportSecondTeam')?.value.trim() || 'Team 2',
+    defendingTeam: $('reportFirstTeam')?.value.trim() || 'Team 1'
+  });
+  if (liveOutcome) {
+    $('matchOutcomeText').textContent = liveOutcome;
+    matchOutcome.classList.remove('hidden');
   }
   const targetLabel = document.querySelector('.target-label');
   targetLabel.textContent = result.noResult ? 'PROVISIONAL DLS TARGET · NO RESULT' : 'SECOND INNINGS TARGET';
@@ -662,7 +629,7 @@ if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true })
   $('matchType').focus();
 });
 function downloadBlob(filename, content, mime) {
-  const blob = new Blob([content], { type: mime });
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -691,9 +658,11 @@ function getReportReadiness() {
 
 function updateReportAvailability() {
   const button = $('createMatchReport');
+  const shareButton = $('shareMatchReport');
   if (!button) return;
   const readiness = getReportReadiness();
   button.disabled = !readiness.eligible;
+  if (shareButton) shareButton.disabled = !readiness.eligible;
   const tag = $('reportGateTag');
   const status = $('reportAvailability');
   if (!currentResult) {
@@ -748,7 +717,7 @@ function createReportHtml() {
     ? new Date(`${dateValue}T12:00:00`).toLocaleDateString('en-ZA', { day:'numeric', month:'short', year:'numeric' })
     : new Date().toLocaleDateString('en-ZA', { day:'numeric', month:'short', year:'numeric' });
   const capturedBy = $('reportCapturerFullName').value.trim();
-  const resultText = describeReportOutcome({ result: currentResult, finalRuns, wicketsLost, chasingTeam: team2, defendingTeam: team1 });
+  const resultText = describeReportOutcome({ result: currentResult, finalRuns, wicketsLost, chasingTeam: team2, defendingTeam: team1, secondEvents: currentInput.secondEvents || [] });
   const matchTitle = currentInput.matchName || `${team1} vs ${team2}`;
   const firstEvents = Array.isArray(currentInput.firstEvents) ? currentInput.firstEvents : [];
   const secondEvents = Array.isArray(currentInput.secondEvents) ? currentInput.secondEvents : [];
@@ -841,21 +810,207 @@ function createReportHtml() {
     </footer>
   </main></body></html>`;
 }
-$('createMatchReport').addEventListener('click', () => {
-  try {
-    const html = createReportHtml();
-    const reportWindow = window.open('', '_blank');
-    if (!reportWindow) {
-      downloadBlob(`${safeFilename(currentInput?.matchName)}-dls-match-report.html`, html, 'text/html;charset=utf-8');
-      $('reportAvailability').textContent = 'Popup blocked: the report HTML has been downloaded instead.';
-      return;
+function createReportPdfBlob() {
+  if (!currentInput || !currentResult) throw new Error('Calculate a match first.');
+  const ready = getReportReadiness();
+  if (!ready.eligible) throw new Error(ready.message);
+
+  const safe = value => String(value ?? '').normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[–—]/g, '-')
+    .replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[^\x20-\x7E]/g, '');
+  const esc = value => safe(value).replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const team1 = $('reportFirstTeam').value.trim() || 'Team batting first';
+  const team2 = $('reportSecondTeam').value.trim() || 'Team batting second';
+  const competition = $('reportCompetition').value.trim();
+  const venue = $('reportVenue').value.trim();
+  const dateValue = $('reportDate').value;
+  const matchDate = dateValue
+    ? new Date(dateValue + 'T12:00:00').toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' })
+    : new Date().toLocaleDateString('en-ZA', { day:'numeric', month:'long', year:'numeric' });
+  const title = currentInput.matchName || (team1 + ' vs ' + team2);
+  const firstOvers = prettyOvers(currentResult.firstRemainingOvers);
+  const secondOvers = formatOvers(currentResult.finalSecondOvers);
+  const finalOvers = ready.finalOvers == null ? secondOvers : formatOvers(ready.finalOvers);
+  const penaltyRuns = Number(currentInput.penaltyRuns || 0);
+  const resultText = describeReportOutcome({
+    result: currentResult, finalRuns: ready.finalRuns, wicketsLost: ready.wicketsLost,
+    chasingTeam: team2, defendingTeam: team1, secondEvents: currentInput.secondEvents || []
+  });
+  const firstEvents = Array.isArray(currentInput.firstEvents) ? currentInput.firstEvents : [];
+  const secondEvents = Array.isArray(currentInput.secondEvents) ? currentInput.secondEvents : [];
+
+  const compactSingleInterruption = firstEvents.length + secondEvents.length <= 1;
+  const W = 595.28, H = 841.89, L = 48, R = 547, CONTENT_BOTTOM = 735;
+  const pages = [];
+  let commands = [], y = 0, pageNo = 1;
+  const navy = '0.10 0.20 0.32', ink = '0.13 0.17 0.22';
+  const muted = '0.38 0.43 0.49', pale = '0.94 0.96 0.98';
+  const accent = '0.90 0.43 0.12', white = '1 1 1';
+  const text = (value, x, top, size=10, font='F1', color=ink) => {
+    commands.push('BT /'+font+' '+size+' Tf '+color+' rg 1 0 0 1 '+x.toFixed(2)+' '+(H-top-size).toFixed(2)+' Tm ('+esc(value)+') Tj ET');
+  };
+  const rect = (x, top, width, height, color) => {
+    commands.push(color+' rg '+x+' '+(H-top-height).toFixed(2)+' '+width+' '+height+' re f');
+  };
+  const rule = (x1, top, x2, color='0.82 0.85 0.88', thickness=0.7) => {
+    commands.push(color+' RG '+thickness+' w '+x1+' '+(H-top).toFixed(2)+' m '+x2+' '+(H-top).toFixed(2)+' l S');
+  };
+  const wrap = (value, maxChars) => {
+    const words = safe(value).split(/\s+/);
+    const out = []; let line = '';
+    for (const word of words) {
+      const next = line ? line+' '+word : word;
+      if (next.length > maxChars && line) { out.push(line); line = word; }
+      else line = next;
     }
-    reportWindow.document.open();
-    reportWindow.document.write(html);
-    reportWindow.document.close();
-  } catch (error) {
-    $('reportAvailability').textContent = error?.message || 'Could not create the match report.';
-  }
+    if (line) out.push(line);
+    return out.length ? out : [''];
+  };
+  const footer = () => {
+    rule(L, 773, R, '0.76 0.80 0.84', 0.8);
+    text('ELECTRONIC CRICKET TOOLKIT  |  DLS 6.0 MATCH REPORT', L, 783, 7.5, 'F2', muted);
+    text('Generated locally. User-generated calculation summary; not an ICC-issued or certified report.', L, 797, 7.2, 'F1', muted);
+    text('Verify official decisions against the authorised DLS application and applicable playing conditions.', L, 808, 7.2, 'F1', muted);
+    text('Page '+pageNo, 510, 783, 7.5, 'F1', muted);
+  };
+  const finishPage = () => { footer(); pages.push(commands.join('\n')); pageNo++; commands = []; };
+  const newPage = () => { if (commands.length) finishPage(); y = 52; };
+  const ensure = height => { if (y + height > CONTENT_BOTTOM) newPage(); };
+  const section = label => {
+    ensure(compactSingleInterruption ? 29 : 34); y += compactSingleInterruption ? 5 : 8; rect(L, y, 4, 18, accent);
+    text(label.toUpperCase(), L+13, y+2, 10, 'F2', navy);
+    y += compactSingleInterruption ? 23 : 29;
+  };
+  const paragraph = (value, opts={}) => {
+    const size = opts.size || 10, leading = opts.leading || 15;
+    const lines = wrap(value, opts.maxChars || 88);
+    ensure(lines.length * leading + (opts.gap || 0));
+    for (const line of lines) { text(line, L+(opts.indent||0), y, size, opts.font||'F1', opts.color||ink); y += leading; }
+    y += opts.gap || 0;
+  };
+  const scoreCard = (label, score, detail, extra) => {
+    const cardHeight = compactSingleInterruption ? 66 : 75;
+    ensure(cardHeight + (compactSingleInterruption ? 10 : 19));
+    rect(L, y, R-L, cardHeight, pale);
+    rect(L, y, 4, cardHeight, navy);
+    text(label.toUpperCase(), L+16, y+(compactSingleInterruption?8:10), 8, 'F2', muted);
+    text(score, L+16, y+(compactSingleInterruption?21:25), 17, 'F2', navy);
+    text(detail, L+16, y+(compactSingleInterruption?45:51), 9, 'F1', ink);
+    if (extra) text(extra, 360, y+(compactSingleInterruption?45:51), 8.5, 'F1', muted);
+    y += compactSingleInterruption ? 76 : 88;
+  };
+  const eventTable = (label, events) => {
+    if (!events.length) return;
+    ensure(84);
+    section(label);
+    const cols = [L+10, L+75, L+175, L+270, L+380];
+    const drawTableHeader = () => {
+      rect(L, y, R-L, 22, navy);
+      text('No.', cols[0], y+6, 8, 'F2', white);
+      text('Overs', cols[1], y+6, 8, 'F2', white);
+      text('Score', cols[2], y+6, 8, 'F2', white);
+      text('Wickets', cols[3], y+6, 8, 'F2', white);
+      text('Overs lost', cols[4], y+6, 8, 'F2', white);
+      y += 22;
+    };
+    drawTableHeader();
+    events.forEach((event, index) => {
+      const pageBeforeRow = pageNo;
+      ensure(25);
+      if (pageNo !== pageBeforeRow) drawTableHeader();
+      if (index % 2 === 0) rect(L, y, R-L, 25, '0.96 0.97 0.98');
+      const values = [
+        String(index+1),
+        String(ballsToOvers(oversToBalls(event.oversBowled))),
+        String(event.scoreAtEvent == null ? '-' : event.scoreAtEvent),
+        String(event.wickets),
+        String(ballsToOvers(oversToBalls(event.oversLost)))
+      ];
+      values.forEach((value, i) => text(value, cols[i], y+7, 9, 'F1', ink));
+      rule(L, y+25, R, '0.87 0.89 0.91', 0.4);
+      y += 25;
+    });
+    y += compactSingleInterruption ? 5 : 10;
+  };
+
+  // Header and match identification
+  rect(0, 0, W, 9, navy);
+  text('ELECTRONIC CRICKET TOOLKIT', L, 31, 8, 'F2', muted);
+  text('DLS 6.0 - MATCH REPORT', L, 46, 22, 'F2', navy);
+  const titleLines = wrap(title, 70);
+  let titleY = 80;
+  titleLines.forEach(line => { text(line, L, titleY, 13, 'F1', ink); titleY += 18; });
+  y = titleY + 8;
+  const meta = [competition, venue, matchDate].filter(Boolean).join('  |  ');
+  paragraph(meta, { size:9, color:muted, leading:13, gap:compactSingleInterruption?2:5 });
+  paragraph('Format: '+currentInput.matchTypeLabel+'; minimum '+currentInput.minOversPerSide+' overs per side.', {size:9, leading:13, gap:compactSingleInterruption?4:9});
+
+  section('First innings - '+team1);
+  scoreCard('First innings score', currentInput.firstRuns+' runs', 'Overs available: '+firstOvers, '');
+  paragraph('First-innings available overs: '+firstOvers, {size:9,color:muted,gap:compactSingleInterruption?2:5});
+
+  section('Second innings - '+team2);
+  scoreCard('Second innings score', ready.finalRuns+(ready.wicketsLost==null?'':'/'+ready.wicketsLost), 'Overs faced: '+(finalOvers||secondOvers), 'Overs available: '+secondOvers);
+  paragraph('Penalty runs awarded to '+team1+' while '+team2+' batted: '+penaltyRuns, {size:9,color:muted,gap:compactSingleInterruption?2:4});
+
+  eventTable('First-innings interruption record', firstEvents);
+  eventTable('Second-innings interruption record', secondEvents);
+
+  const targetHeight = compactSingleInterruption ? 64 : 76;
+  ensure(compactSingleInterruption ? 102 : 120);
+  section('Revised DLS target');
+  rect(L, y, R-L, targetHeight, '0.92 0.95 0.98');
+  text('TARGET', L+16, y+(compactSingleInterruption?9:12), 8, 'F2', muted);
+  text(String(currentResult.target)+' RUNS', L+16, y+(compactSingleInterruption?21:27), 23, 'F2', navy);
+  text('Penalty runs, if any, are included in the target.', L+205, y+(compactSingleInterruption?32:38), 8.5, 'F1', muted);
+  y += compactSingleInterruption ? 76 : 91;
+
+  ensure(74);
+  section('Result');
+  const resultLines = wrap(resultText, 76);
+  const resultHeight = Math.max(48, resultLines.length*17+20);
+  rect(L, y, R-L, resultHeight, '0.96 0.97 0.98');
+  resultLines.forEach((line, index) => text(line, L+15, y+13+index*17, 11, index===0?'F2':'F1', ink));
+  y += resultHeight + 12;
+
+  const preparedBy = $('reportCapturerFullName').value.trim();
+  if (preparedBy) paragraph('Report prepared by: '+preparedBy, {size:8.5,color:muted,gap:3});
+
+  finishPage();
+  const objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  const pageRefs = [];
+  pages.forEach((stream, index) => {
+    const pageId = 5 + index*2, contentId = pageId+1;
+    pageRefs.push(pageId+' 0 R');
+    objs[pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+contentId+' 0 R >>';
+    objs[contentId] = '<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';
+  });
+  objs[2] = '<< /Type /Pages /Kids ['+pageRefs.join(' ')+'] /Count '+pages.length+' >>';
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (let id=1; id<objs.length; id++) { offsets[id]=pdf.length; pdf += id+' 0 obj\n'+objs[id]+'\nendobj\n'; }
+  const xref = pdf.length;
+  pdf += 'xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for (let id=1; id<objs.length; id++) pdf += String(offsets[id]).padStart(10,'0')+' 00000 n \n';
+  pdf += 'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return new Blob([new TextEncoder().encode(pdf)], {type:'application/pdf'});
+}
+
+
+$('createMatchReport').addEventListener('click',()=>{
+  try{const blob=createReportPdfBlob();downloadBlob(safeFilename(currentInput?.matchName)+'-dls-match-report.pdf',blob,'application/pdf');$('reportAvailability').textContent='PDF report generated. Check your downloads.';}
+  catch(error){$('reportAvailability').textContent=error?.message||'Could not create the PDF match report.';}
+});
+$('shareMatchReport').addEventListener('click',async()=>{
+  try{const blob=createReportPdfBlob(),file=new File([blob],safeFilename(currentInput?.matchName)+'-dls-match-report.pdf',{type:'application/pdf'});
+    if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||!navigator.canShare({files:[file]})){downloadBlob(file.name,blob,'application/pdf');$('reportAvailability').textContent='File sharing is not supported here. The PDF was downloaded instead.';return;}
+    await navigator.share({files:[file],title:'DLS match report',text:'Electronic Cricket Toolkit - DLS match report'});$('reportAvailability').textContent='PDF report shared.';
+  }catch(error){if(error?.name==='AbortError'){$('reportAvailability').textContent='Sharing cancelled.';return;}$('reportAvailability').textContent=error?.message||'Could not share the PDF match report.';}
 });
 
 $('exportScenario').addEventListener('click', () => {
