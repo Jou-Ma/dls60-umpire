@@ -82,27 +82,41 @@ export function evaluateReportReadiness({
 
 /** Derive the live match outcome from the same DLS par-at-stoppage row used by the app. */
 export function describeInterruptionOutcome({ result, secondEvents = [], chasingTeam = 'Team B', defendingTeam = 'Team A' }) {
-  if (!result || !Array.isArray(secondEvents) || !secondEvents.length) return '';
+  if (!result || result.noResult || !Array.isArray(secondEvents) || !secondEvents.length) return '';
   const lastEvent = secondEvents[secondEvents.length - 1];
   const score = Number(lastEvent.scoreAtEvent);
   const wickets = Number(lastEvent.wickets);
   const stoppageRow = result.ballRows?.[0];
-  const parValue = stoppageRow?.par?.[wickets];
+  const parValue = wickets >= 10 ? result.target - 1 : stoppageRow?.par?.[wickets];
   if (!Number.isInteger(score) || !Number.isFinite(Number(parValue))) return '';
   const par = Number(parValue);
-  const inningsComplete = stoppageRow?.oversRemaining === '0.0';
+  const inningsComplete = wickets >= 10 || stoppageRow?.oversRemaining === '0.0';
+  const oversRemaining = stoppageRow?.oversRemaining;
 
-  if (!inningsComplete && score < result.target && !result.noResult) {
-    const runsRequired = result.target - score;
-    const oversRemaining = stoppageRow?.oversRemaining;
-    if (runsRequired > 0 && oversRemaining && oversRemaining !== '0.0') {
-      return `${chasingTeam} need ${runsRequired.toLocaleString('en-ZA')} more runs (in ${oversRemaining} overs)`;
+  if (!inningsComplete && oversRemaining && oversRemaining !== '0.0') {
+    if (score >= result.target) {
+      const margin = score - par;
+      return `${chasingTeam} won by ${margin} ${margin === 1 ? 'run' : 'runs'}`;
     }
-    return '';
+    if (score > par) {
+      const margin = score - par;
+      return `${chasingTeam} are ahead by ${margin} ${margin === 1 ? 'run' : 'runs'} (Par Score = ${par})`;
+    }
+    if (score < par) {
+      const margin = par - score;
+      return `${chasingTeam} are behind by ${margin} ${margin === 1 ? 'run' : 'runs'} (Par Score = ${par})`;
+    }
+    return `Scores level with par (Par Score = ${par})`;
   }
 
-  if (score > par) return `${chasingTeam} won by ${score - par} runs`;
-  if (score < par) return `${defendingTeam} won by ${par - score} runs`;
+  if (score > par) {
+    const margin = score - par;
+    return `${chasingTeam} won by ${margin} ${margin === 1 ? 'run' : 'runs'}`;
+  }
+  if (score < par) {
+    const margin = par - score;
+    return `${defendingTeam} won by ${margin} ${margin === 1 ? 'run' : 'runs'}`;
+  }
   return 'Match Tied';
 }
 
