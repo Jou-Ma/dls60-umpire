@@ -356,7 +356,7 @@ export function calculateMatch(input) {
       minimumFailedSides.push(`second innings: ${ballsToOvers(finalSecondBalls)} overs available`);
     }
   }
-  const noResult = minimumFailedSides.length > 0;
+  let noResult = minimumFailedSides.length > 0;
   const noResultReason = noResult
     ? `${minimumFailedSides.join('; ')}; the minimum is ${minOversPerSide} overs per side.`
     : null;
@@ -374,6 +374,21 @@ export function calculateMatch(input) {
   const latestStoppageWickets = secondEvents.length
     ? secondEvents[secondEvents.length - 1].wickets
     : 0;
+
+  // An achieved result at the latest second-innings stoppage takes precedence
+  // over the minimum-overs failure when all remaining overs are abandoned.
+  const finalSecondEvent = secondEvents[secondEvents.length - 1];
+  const firstInningsMinimumFailed = minimumFailedSides.some(reason => reason.startsWith('first innings:'));
+  if (noResult && !firstInningsMinimumFailed && finalSecondEvent?.allRemainingLost
+      && Number.isInteger(finalSecondEvent.scoreAtEvent)) {
+    const parAtStoppage = finalSecondEvent.wickets >= 10
+      ? target - 1
+      : parScore(remainingAtLatestStoppageBalls / 6, finalSecondEvent.wickets, target, firstRuns, lambda, adj);
+    if (Number.isFinite(parAtStoppage) && finalSecondEvent.scoreAtEvent >= parAtStoppage) {
+      noResult = false;
+      noResultReason = null;
+    }
+  }
   const makeParCells = (remainingBalls) => {
     const remaining = remainingBalls / 6;
     return Array.from({ length: 10 }, (_, wickets) =>
