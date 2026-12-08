@@ -357,7 +357,7 @@ export function calculateMatch(input) {
     }
   }
   let noResult = minimumFailedSides.length > 0;
-  const noResultReason = noResult
+  let noResultReason = noResult
     ? `${minimumFailedSides.join('; ')}; the minimum is ${minOversPerSide} overs per side.`
     : null;
 
