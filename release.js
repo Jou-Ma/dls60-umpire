@@ -1,6 +1,6 @@
 // Single source of truth for application release metadata and release status.
 export const RELEASE = Object.freeze({
   version: '3.0',
-  build: '2.0.9',
-  notes: "Build 2.0.9: Introduced the file-based match toolbar with editable JSON export filenames. Added PDF match report download and sharing. App and PDF reports now use the same interruption-based outcome calculation to keep the displayed result consistent. Legacy local saved-match and archive UI remains hidden; no DLS calculation-engine changes."
+  build: '2.0.10',
+  notes: "Build 2.0.10: Corrected second-innings interruption handling so that when all remaining overs are abandoned, a result already achieved at the stoppage is reported as a match result, even if the minimum overs requirement has not been met. When overs lost is left blank, the app continues to show the provisional current DLS position. Also includes the file-based match toolbar with editable JSON export filenames, PDF match report download and sharing, and consistent interruption-based outcomes in app and PDF reports. Legacy local saved-match and archive UI remains hidden."
 });
