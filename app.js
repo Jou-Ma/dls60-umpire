@@ -277,6 +277,13 @@ function validateEventRows(containerId, scheduledOvers, label, firstRuns = null)
   const errors = [];
   const wrappers = [...$(containerId).querySelectorAll('.event-row')];
   if (!wrappers.length || !Number.isFinite(scheduledOvers) || scheduledOvers <= 0) return errors;
+  const lastActiveIndex = wrappers.reduce((last, wrapper, index) => {
+    const overs = wrapper.querySelector('.event-overs').value.trim();
+    const score = wrapper.querySelector('.event-score').value.trim();
+    const loss = wrapper.querySelector('.event-loss').value.trim();
+    const wickets = wrapper.querySelector('.event-wickets').value.trim();
+    return overs || score || loss || (wickets && wickets !== '0') ? index : last;
+  }, -1);
 
   const scheduledBalls = oversToBalls(scheduledOvers);
   let previousOverBalls = -1;
@@ -341,7 +348,13 @@ function validateEventRows(containerId, scheduledOvers, label, firstRuns = null)
 
     const lossText = lossControl.value.trim();
     if (!lossText) {
-      errors.push({ control: lossControl, message: `${label} interruption ${rowNo}: overs lost is required.` });
+      if (label === 'Second innings' && index === lastActiveIndex && rowOverBalls != null && rowWickets != null) {
+        // Until the umpire knows the overs lost, treat the stoppage as
+        // provisional: calculate the live par position with zero loss.
+        rowLossBalls = 0;
+      } else {
+        errors.push({ control: lossControl, message: `${label} interruption ${rowNo}: overs lost is required (leave blank only for the latest second-innings stoppage).` });
+      }
     } else if (rowOverBalls != null) {
       const availableBalls = scheduledBalls - rowOverBalls - previousLossBalls;
       try {
@@ -439,7 +452,10 @@ function collectInput() {
   const firstEvents = prepareEvents(firstRows, firstOvers, 'First innings');
   const secondOversNotation = $('secondOvers').value.trim();
   const secondOvers = parseOvers(secondOversNotation, 'Second-innings overs allocated');
-  const secondEvents = prepareEvents(secondRows, secondOvers, 'Second innings');
+  const secondRowsForCalculation = secondRows.map((row, index) =>
+    index === secondRows.length - 1 && !row.oversLost ? { ...row, oversLost: '0' } : row
+  );
+  const secondEvents = prepareEvents(secondRowsForCalculation, secondOvers, 'Second innings');
   const minOversPerSide = Number($('minOversPerSide').value);
   return {
     matchName: $('matchName').value.trim(),
@@ -499,7 +515,6 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
   $('resultTitle').textContent = input.matchName || (result.noResult ? 'No result' : 'Revised target');
   $('resultSub').textContent = `${input.matchTypeLabel} · First innings: ${input.firstOvers} overs / ${input.firstRuns} runs · chasing allocation: ${formatOvers(input.secondOvers)} overs`;
   const matchOutcome = $('matchOutcome');
-  $('summaryTargetNumber').textContent = result.target.toLocaleString('en-ZA');
   $('matchOutcomeText').textContent = '';
   matchOutcome.classList.add('hidden');
   const liveOutcome = describeInterruptionOutcome({
@@ -508,12 +523,27 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
     chasingTeam: $('reportSecondTeam')?.value.trim() || 'Team 2',
     defendingTeam: $('reportFirstTeam')?.value.trim() || 'Team 1'
   });
+  const latestSecondEvent = input.secondEvents?.[input.secondEvents.length - 1];
+  const latestWickets = Number(latestSecondEvent?.wickets);
+  const stoppagePar = latestWickets >= 10
+    ? result.target - 1
+    : result.ballRows?.[0]?.par?.[latestWickets];
+  const hasStoppagePar = !!liveOutcome && Number.isFinite(Number(stoppagePar));
+  $('summaryTargetNumber').textContent = (hasStoppagePar ? Number(stoppagePar) : result.target).toLocaleString('en-ZA');
   if (liveOutcome) {
     $('matchOutcomeText').textContent = liveOutcome;
     matchOutcome.classList.remove('hidden');
   }
-  const targetLabel = document.querySelector('.target-label');
-  targetLabel.textContent = result.noResult ? 'PROVISIONAL DLS TARGET · NO RESULT' : 'SECOND INNINGS TARGET';
+  const targetLabel = matchOutcome.querySelector('.target-label');
+  const targetCaption = matchOutcome.querySelector('.target-caption');
+  const isMatchResult = !!liveOutcome && (liveOutcome.includes(' won by ') || liveOutcome === 'Match Tied');
+  if (isMatchResult) $('resultTitle').textContent = liveOutcome === 'Match Tied' ? 'Match tied' : 'Match result';
+  targetLabel.textContent = result.noResult
+    ? 'PROVISIONAL DLS TARGET · NO RESULT'
+    : liveOutcome
+      ? (isMatchResult ? 'MATCH RESULT' : 'CURRENT DLS POSITION')
+      : 'SECOND INNINGS TARGET';
+  targetCaption.textContent = hasStoppagePar ? 'Par score' : 'Runs to win';
   const outcome = $('minimumOversOutcome');
   outcome.classList.toggle('hidden', !result.noResult);
   if (result.noResult) {
