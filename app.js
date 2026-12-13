@@ -579,6 +579,16 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
   }
   updateReportAvailability();
   $('calculatedSecondOvers').textContent = result.finalSecondOvers;
+  const furtherRunsBox = $('furtherRunsBox');
+  const latestSecondInterruption = input.secondEvents?.[input.secondEvents.length - 1];
+  const furtherOvers = result.ballRows?.[0]?.oversRemaining;
+  const furtherRuns = latestSecondInterruption
+    ? Math.max(0, Number(result.target) - Number(latestSecondInterruption.scoreAtEvent))
+    : null;
+  const hasFurtherPlay = !!latestSecondInterruption && !!furtherOvers && furtherOvers !== '0.0' && Number.isFinite(furtherRuns);
+  furtherRunsBox.classList.toggle('hidden', !hasFurtherPlay);
+  $('furtherRunsValue').textContent = hasFurtherPlay ? String(furtherRuns) : '—';
+  $('furtherRunsOvers').textContent = hasFurtherPlay ? `In ${furtherOvers} overs` : 'In — overs';
   $('resourceSummary').replaceChildren();
   const chips = [
     `First-innings overs lost: ${prettyOvers(result.firstResourcesLost)}`,
@@ -613,7 +623,7 @@ function renderTable(type) {
   thead.replaceChildren();
   tbody.replaceChildren();
   const headRow = document.createElement('tr');
-  for (const label of [type === 'overs' ? 'Overs bowled' : 'Overs / balls bowled', 'Overs remaining', ...Array.from({ length: 10 }, (_, i) => `${i} wkts`)]) {
+  for (const label of [type === 'overs' ? 'OVERS BOWLED' : 'OVERS / BALLS BOWLED', 'OVERS REMAINING', ...Array.from({ length: 10 }, (_, i) => `${i} WKTS`)]) {
     const th = document.createElement('th');
     th.scope = 'col';
     th.textContent = label;
@@ -1080,7 +1090,7 @@ $('exportScenario').addEventListener('click', () => {
 $('exportCsv').addEventListener('click', () => {
   if (!currentResult) return;
   const rows = $('exportCsv').dataset.table === 'balls' ? currentResult.ballRows : currentResult.overRows;
-  const header = ['Overs bowled', 'Overs remaining', ...Array.from({ length: 10 }, (_, i) => `${i} wickets`)];
+  const header = ['OVERS BOWLED', 'OVERS REMAINING', ...Array.from({ length: 10 }, (_, i) => `${i} WICKETS`)];
   const lines = [header, ...rows.map(row => [row.oversBowled, row.oversRemaining, ...row.par])]
     .map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(','));
   downloadBlob(`${safeFilename(currentInput?.matchName)}-${$('exportCsv').dataset.table}-par-scores.csv`, lines.join('\r\n'), 'text/csv;charset=utf-8');
