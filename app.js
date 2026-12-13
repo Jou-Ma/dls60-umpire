@@ -31,16 +31,14 @@ function setConnectionStatus() {
   el.classList.toggle('offline', !online);
   el.lastElementChild.textContent = online ? 'Online · offline-ready' : 'Offline · calculating locally';
 }
-window.addEventListener('online', () => { setConnectionStatus(); uploadPendingMatches({ automatic: true }); });
+window.addEventListener('online', setConnectionStatus);
 window.addEventListener('offline', setConnectionStatus);
 setConnectionStatus();
 
-// The footer and release status share the single release definition.
+// Footer and exported match metadata use the single release definition.
 const versionLabel = `Version ${RELEASE.version} · Build ${RELEASE.build}`;
 const versionFooter = $('appVersion');
-if (versionFooter) versionFooter.textContent = versionLabel;
-const releaseStatus = $('releaseStatus');
-if (releaseStatus) releaseStatus.textContent = RELEASE.notes;
+if (versionFooter) versionFooter.textContent = `DEVELOPMENT · ${versionLabel}`;
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(() => {}));
@@ -175,6 +173,7 @@ $('secondOvers').addEventListener('input', () => {
   handleCoreInputChange();
 });
 $('firstRuns').addEventListener('input', handleCoreInputChange);
+$('secondOvers').addEventListener('input', handleCoreInputChange);
 $('minOversPerSide').addEventListener('input', handleCoreInputChange);
 $('penaltyRuns').addEventListener('input', handleCoreInputChange);
 $('matchName').addEventListener('input', handleCoreInputChange);
@@ -415,6 +414,7 @@ function validateFormControls() {
       add('penaltyRuns', 'Penalty runs must be a whole number from 0 to 999.');
     }
   }
+  const allocation = firstInningsAllocationPreview();
   let secondOvers = null;
   const secondOversText = $('secondOvers').value.trim();
   if (!secondOversText) {
@@ -450,6 +450,8 @@ function collectInput() {
   const firstRows = readEventRows('firstEvents');
   const secondRows = readEventRows('secondEvents');
   const firstEvents = prepareEvents(firstRows, firstOvers, 'First innings');
+  const allocation = firstInningsAllocationPreview();
+  if (!allocation.valid) throw new Error(allocation.message);
   const secondOversNotation = $('secondOvers').value.trim();
   const secondOvers = parseOvers(secondOversNotation, 'Second-innings overs allocated');
   const secondRowsForCalculation = secondRows.map((row, index) =>
@@ -478,7 +480,6 @@ function collectInput() {
 }
 
 function calculateAndDisplay({ scroll = false } = {}) {
-  syncSecondOversFromFirst();
   const errors = validateFormControls();
   applyValidationErrors(errors);
   if (errors.length) {
@@ -561,7 +562,7 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
   targetCaption.textContent = showStoppageParAsHeadline
     ? 'Par score'
     : hasStoppagePar && !result.noResult
-      ? `Runs to win · ${result.finalSecondOvers} overs`
+      ? `${result.finalSecondOvers} overs allocated`
       : hasStoppagePar
         ? 'Par score'
         : firstInningsAllRemainingLost
@@ -643,6 +644,9 @@ function renderTable(type) {
   }
   tbody.appendChild(fragment);
   $('exportCsv').dataset.table = type;
+  $('createParScoreReport').textContent = type === 'overs'
+    ? 'Create Over-by-over Report'
+    : 'Create Ball-by-ball Report';
 }
 
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => renderTable(tab.dataset.table)));
@@ -650,7 +654,12 @@ $('matchForm').addEventListener('submit', event => event.preventDefault());
 function clearOutput() {
   currentInput = null;
   currentResult = null;
+  $('exportScenario').disabled = true;
+  $('createParScoreReport')?.setAttribute('disabled', '');
   $('calculatedSecondOvers').textContent = '—';
+  $('furtherRunsBox')?.classList.add('hidden');
+  $('furtherRunsValue').textContent = '—';
+  $('furtherRunsOvers').textContent = 'In — overs';
   $('results').classList.add('hidden');
   $('saveMessage').textContent = '';
   updateReportAvailability();
@@ -660,7 +669,6 @@ $('resetButton').addEventListener('click', () => {
   validationStarted = false;
   $('matchName').value = '';
   $('exportFilename').value = '';
-  $('exportScenario').disabled = true;
   $('reportCapturerFullName').value = '';
   $('matchType').value = '';
   previousMatchType = '';
@@ -686,7 +694,7 @@ $('resetButton').addEventListener('click', () => {
   updateEmptyMessages();
   clearOutput();
   clearControlErrors();
-if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true }), 900);
+// Legacy local-match archive is intentionally dormant while file-based match exchange is evaluated.
   syncSecondOversFromFirst();
   suspendAutoCalculation = false;
   $('matchType').focus();
@@ -725,6 +733,8 @@ function updateReportAvailability() {
   if (!button) return;
   const readiness = getReportReadiness();
   button.disabled = !readiness.eligible;
+  const parReportButton = $('createParScoreReport');
+  if (parReportButton) parReportButton.disabled = !currentResult;
   if (shareButton) shareButton.disabled = !readiness.eligible;
   const tag = $('reportGateTag');
   const status = $('reportAvailability');
@@ -1039,6 +1049,32 @@ function createReportPdfBlob() {
   const preparedBy = $('reportCapturerFullName').value.trim();
   if (preparedBy) paragraph('Report prepared by: '+preparedBy, {size:8.5,color:muted,gap:3});
 
+  // Append the complete ball-by-ball par-score reference table on a fresh final page.
+  finishPage();
+  y = 52;
+  section('Ball-by-ball par score references');
+  const ballRows = Array.isArray(currentResult.ballRows) ? currentResult.ballRows : [];
+  const ballCols = [L+5, L+43, L+82, L+120, L+158, L+196, L+234, L+272, L+310, L+348, L+386, L+424];
+  const ballHeaders = ['OVERS','LEFT','0 WKTS','1 WKTS','2 WKTS','3 WKTS','4 WKTS','5 WKTS','6 WKTS','7 WKTS','8 WKTS','9 WKTS'];
+  const drawBallHeader = () => {
+    rect(L, y, R-L, 20, navy);
+    ballHeaders.forEach((label, index) => text(label, ballCols[index], y+6, 6.3, 'F2', white));
+    y += 20;
+  };
+  drawBallHeader();
+  ballRows.forEach((row, index) => {
+    const pageBeforeRow = pageNo;
+    ensure(19);
+    if (pageNo !== pageBeforeRow) drawBallHeader();
+    if (index % 2 === 0) rect(L, y, R-L, 19, '0.96 0.97 0.98');
+    const values = [row.oversBowled, row.oversRemaining, ...(Array.isArray(row.par) ? row.par : [])];
+    values.slice(0, 12).forEach((value, colIndex) => {
+      text(value == null ? '--' : String(value), ballCols[colIndex], y+5.5, 6.5, 'F1', ink);
+    });
+    rule(L, y+19, R, '0.87 0.89 0.91', 0.4);
+    y += 19;
+  });
+
   finishPage();
   const objs = [];
   objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
@@ -1061,7 +1097,70 @@ function createReportPdfBlob() {
   pdf += 'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
   return new Blob([new TextEncoder().encode(pdf)], {type:'application/pdf'});
 }
-
+function createParScoreReportPdfBlob(tableType = activeTable) {
+  if (!currentInput || !currentResult) throw new Error('Calculate a match first.');
+  if (tableType !== 'overs' && tableType !== 'balls') throw new Error('Select a par-score table first.');
+  const safe = value => String(value ?? '').normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[–—]/g, '-')
+    .replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[^\x20-\x7E]/g, '');
+  const esc = value => safe(value).replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const W=595.28,H=841.89,L=48,R=547,CONTENT_BOTTOM=744;
+  const pages=[]; let commands=[], y=0, pageNo=1;
+  const navy='0.10 0.20 0.32', ink='0.13 0.17 0.22', muted='0.38 0.43 0.49', accent='0.90 0.43 0.12', white='1 1 1';
+  const text=(value,x,top,size=9,font='F1',color=ink)=>commands.push('BT /'+font+' '+size+' Tf '+color+' rg 1 0 0 1 '+x.toFixed(2)+' '+(H-top-size).toFixed(2)+' Tm ('+esc(value)+') Tj ET');
+  const rect=(x,top,width,height,color)=>commands.push(color+' rg '+x+' '+(H-top-height).toFixed(2)+' '+width+' '+height+' re f');
+  const rule=(x1,top,x2,color='0.87 0.89 0.91',thickness=0.4)=>commands.push(color+' RG '+thickness+' w '+x1+' '+(H-top).toFixed(2)+' m '+x2+' '+(H-top).toFixed(2)+' l S');
+  const footer=()=>{rule(L,773,R,'0.76 0.80 0.84',0.8);text('ELECTRONIC CRICKET TOOLKIT  |  DLS 6.0 PAR SCORE REPORT',L,783,7.5,'F2',muted);text('Generated locally from the current DLS calculation. Verify official decisions against the authorised DLS application.',L,797,7,'F1',muted);text('Page '+pageNo,510,783,7.5,'F1',muted);};
+  const finishPage=()=>{footer();pages.push(commands.join('\n'));pageNo++;commands=[];};
+  const newPage=()=>{if(commands.length)finishPage();y=48;};
+  const ensure=height=>{if(y+height>CONTENT_BOTTOM)newPage();};
+  const title=currentInput.matchName || 'Match par score report';
+  const date=new Date().toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'});
+  const drawTable=(label,rows,overMode)=>{
+    newPage();
+    rect(L,y,4,22,accent);text(label.toUpperCase(),L+13,y+2,11,'F2',navy);y+=31;
+    text(safe(title),L,y,10,'F2',ink);text('Generated: '+date,L+340,y,8,'F1',muted);y+=20;
+    text('PAR SCORE REFERENCES · '+rows.length+' POSITIONS · PAR FOR 0–9 WICKETS',L,y,7.5,'F1',muted);y+=16;
+    const colX=[L+5,L+47,L+87,L+126,L+165,L+204,L+243,L+282,L+321,L+360,L+399,L+438];
+    const headers=[overMode?'OVERS BOWLED':'OVERS / BALLS','OVERS LEFT','0 WKTS','1 WKTS','2 WKTS','3 WKTS','4 WKTS','5 WKTS','6 WKTS','7 WKTS','8 WKTS','9 WKTS'];
+    const drawHeader=()=>{rect(L,y,R-L,21,navy);headers.forEach((v,i)=>text(v,colX[i],y+6,6.5,'F2',white));y+=21;};
+    drawHeader();
+    rows.forEach((row,index)=>{
+      const before=pageNo;ensure(19);if(pageNo!==before)drawHeader();
+      if(index%2===0)rect(L,y,R-L,19,'0.96 0.97 0.98');
+      const values=[row.oversBowled,row.oversRemaining,...(Array.isArray(row.par)?row.par:[])];
+      values.slice(0,12).forEach((v,i)=>text(v==null?'--':String(v),colX[i],y+5.5,6.5,'F1',ink));
+      rule(L,y+19,R);y+=19;
+    });
+  };
+  const isOverByOver = tableType === 'overs';
+  drawTable(
+    isOverByOver ? 'Over-by-over par score report' : 'Ball-by-ball par score report',
+    isOverByOver ? (currentResult.overRows||[]) : (currentResult.ballRows||[]),
+    isOverByOver
+  );
+  finishPage();
+  const objs=[];objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  const refs=[];
+  pages.forEach((stream,index)=>{const pageId=5+index*2,contentId=pageId+1;refs.push(pageId+' 0 R');objs[pageId]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+contentId+' 0 R >>';objs[contentId]='<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';});
+  objs[2]='<< /Type /Pages /Kids ['+refs.join(' ')+'] /Count '+pages.length+' >>';
+  let pdf='%PDF-1.4\n';const offsets=[0];for(let id=1;id<objs.length;id++){offsets[id]=pdf.length;pdf+=id+' 0 obj\n'+objs[id]+'\nendobj\n';}
+  const xref=pdf.length;pdf+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';for(let id=1;id<objs.length;id++)pdf+=String(offsets[id]).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return new Blob([new TextEncoder().encode(pdf)],{type:'application/pdf'});
+}
+$('createParScoreReport').addEventListener('click',()=>{
+  try{
+    const type = activeTable === 'balls' ? 'balls' : 'overs';
+    const label = type === 'balls' ? 'ball-by-ball' : 'over-by-over';
+    const blob = createParScoreReportPdfBlob(type);
+    downloadBlob(safeFilename(currentInput?.matchName)+'-'+label+'-par-score-report.pdf',blob,'application/pdf');
+    $('tableMeta').textContent = (type === 'balls' ? 'Ball-by-ball' : 'Over-by-over')+' PDF report generated. Check your downloads.';
+  } catch(error){$('tableMeta').textContent=error?.message||'Could not create the par-score report.';}
+});
 
 $('createMatchReport').addEventListener('click',()=>{
   try{const blob=createReportPdfBlob();downloadBlob(safeFilename(currentInput?.matchName)+'-dls-match-report.pdf',blob,'application/pdf');$('reportAvailability').textContent='PDF report generated. Check your downloads.';}
@@ -1114,9 +1213,7 @@ function renderSaved() {
     const info = document.createElement('div');
     const title = document.createElement('strong'); title.textContent = item.input.matchName || 'Unnamed match';
     const detail = document.createElement('small');
-    const savedCapturer = item.input.capturerFullName ||
-      (item.input.capturedBy && item.input.capturedBy !== 'Name Surname' ? item.input.capturedBy : '') ||
-      `${item.input.capturerFirstName === 'Name' ? '' : (item.input.capturerFirstName || '')} ${item.input.capturerSurname === 'Surname' ? '' : (item.input.capturerSurname || '')}`.trim();
+    const savedCapturer = item.input.capturerFullName || `${item.input.capturerFirstName || ''} ${item.input.capturerSurname || ''}`.trim();
     const capturer = savedCapturer ? `Captured by ${savedCapturer} · ` : 'Capturer name not entered · ';
     const uploadLabel = item.uploadStatus === 'uploaded' ? 'Uploaded' : item.uploadStatus === 'error' ? 'Upload failed — retry pending' : 'Pending upload';
     detail.textContent = `${capturer}${item.input.matchTypeLabel || item.input.matchType || 'Match'} · ${item.input.firstRuns} runs · ${item.summary.noResult ? 'No result' : `target ${item.summary.target}`} · ${uploadLabel} · ${new Date(item.savedAt).toLocaleString()}`;
@@ -1127,11 +1224,8 @@ function renderSaved() {
     actions.append(load, remove); row.append(info, actions); container.appendChild(row);
   }
 }
-// Production archive upload configuration.
-const UPLOAD_CONFIG = Object.freeze({
-  endpoint: 'https://dls-match-archive.marius-schoeman123.workers.dev',
-  accessCode: 'A5tiqjRY3f3DOrmDVIATSGEVdcSejGOX'
-});
+// Development deployment: archive uploads deliberately disabled.
+const UPLOAD_CONFIG = Object.freeze({ endpoint: '', accessCode: '' });
 function getUploadConfig() { return UPLOAD_CONFIG; }
 function updateUploadSummary(message = '') {
   const saved = getSaved();
@@ -1205,13 +1299,10 @@ async function uploadPendingMatches({ automatic = false } = {}) {
 $('syncNow').addEventListener('click', () => uploadPendingMatches());
 
 function inputFromUiRaw(input) {
-  const legacyCapturerName = `${input.capturerFirstName === 'Name' ? '' : (input.capturerFirstName || '')} ${input.capturerSurname === 'Surname' ? '' : (input.capturerSurname || '')}`.trim();
-  const capturerFullName = input.capturerFullName ||
-    (input.capturedBy && input.capturedBy !== 'Name Surname' ? input.capturedBy : legacyCapturerName);
   return {
     matchName: input.matchName || '',
-    capturerFullName,
-    capturedBy: capturerFullName,
+    capturerFullName: input.capturerFullName || input.capturedBy || `${input.capturerFirstName === 'Name' ? '' : (input.capturerFirstName || '')} ${input.capturerSurname === 'Surname' ? '' : (input.capturerSurname || '')}`.trim(),
+    capturedBy: input.capturedBy || input.capturerFullName || `${input.capturerFirstName === 'Name' ? '' : (input.capturerFirstName || '')} ${input.capturerSurname === 'Surname' ? '' : (input.capturerSurname || '')}`.trim(),
     matchType: input.matchType || 'odi',
     matchTypeLabel: input.matchTypeLabel || '',
     minOversPerSide: input.minOversPerSide ?? 20,
@@ -1233,9 +1324,7 @@ function loadScenario(input) {
   previousMatchType = $('matchType').value;
   applyMatchType(matchType, { presetOvers: false, preserveOtherMinimum: true });
   $('matchName').value = input.matchName || '';
-  const legacyCapturerName = `${input.capturerFirstName === 'Name' ? '' : (input.capturerFirstName || '')} ${input.capturerSurname === 'Surname' ? '' : (input.capturerSurname || '')}`.trim();
-  $('reportCapturerFullName').value = input.capturerFullName ||
-    (input.capturedBy && input.capturedBy !== 'Name Surname' ? input.capturedBy : legacyCapturerName);
+  $('reportCapturerFullName').value = input.capturerFullName || input.capturedBy || `${input.capturerFirstName === 'Name' ? '' : (input.capturerFirstName || '')} ${input.capturerSurname === 'Surname' ? '' : (input.capturerSurname || '')}`.trim();
   $('firstOvers').value = input.firstOvers;
   $('firstRuns').value = input.firstRuns;
   $('minOversPerSide').value = input.minOversPerSide ?? (MATCH_TYPES[matchType]?.minOvers ?? '');
@@ -1304,7 +1393,7 @@ $('saveScenario').addEventListener('click', () => {
     renderSaved();
     $('saveMessage').textContent = 'Match saved on this device and added to the upload queue.';
     updateUploadSummary();
-    if (navigator.onLine && getUploadConfig().endpoint) uploadPendingMatches({ automatic: true });
+    // Legacy automatic archive upload intentionally disabled for the file-based workflow.
   } catch (error) { $('saveMessage').textContent = error.message; }
 });
 $('clearSaved').addEventListener('click', () => {
@@ -1328,7 +1417,7 @@ updateEmptyMessages();
 if ($('reportDate')) $('reportDate').value = new Date().toLocaleDateString('en-CA');
 clearControlErrors();
 updateReportAvailability();
-if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true }), 900);
+// Legacy automatic archive upload intentionally disabled for the file-based workflow.
 
 
 
@@ -1512,6 +1601,10 @@ if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true })
     document.querySelectorAll('[data-calc]').forEach(field => {
       field.disabled = !ready;
     });
+    const scenarioSourceField = document.getElementById('scenarioCessationSource');
+    const scenarioEarliestField = document.getElementById('scenarioEarliestRestart');
+    if (scenarioSourceField) scenarioSourceField.disabled = !ready;
+    if (scenarioEarliestField) scenarioEarliestField.disabled = !ready;
     if (gateHelp) gateHelp.textContent = !selected
       ? 'Competition / match type selection is required before proceeding.'
       : ready
@@ -1606,7 +1699,8 @@ if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true })
       setTime('d-l', null);
       setBowlingRestriction('d-bowler', null);
       setPowerplay('d', null);
-        return;
+      updateScenarioTable();
+      return;
     }
     const de = db == null || dd == null ? null : dd - db;
     setNumber('d-e', de);
@@ -1624,17 +1718,87 @@ if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true })
     setTime('d-l', dl);
     setBowlingRestriction('d-bowler', dj);
     setPowerplay('d', dj);
+    updateScenarioTable();
   };
   if (competitionSelect) competitionSelect.addEventListener('change', updateCompetitionRate);
   if (timePerOverField) {
     timePerOverField.addEventListener('input', () => { updateCompetitionGate(); update(); });
     timePerOverField.addEventListener('change', () => { updateCompetitionGate(); update(); });
   }
+  const scenarioSource = document.getElementById('scenarioCessationSource');
+  const scenarioEarliest = document.getElementById('scenarioEarliestRestart');
+  const scenarioSummary = document.getElementById('scenarioSummary');
+  const scenarioRows = document.getElementById('scenarioRows');
+  const formatScenarioTime = minutes => {
+    const wrapped = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    return String(Math.floor(wrapped / 60)).padStart(2, '0') + ':' + String(wrapped % 60).padStart(2, '0');
+  };
+  const updateScenarioTable = () => {
+    if (!scenarioSource || !scenarioEarliest || !scenarioRows || !scenarioSummary) return;
+    const source = scenarioSource.value;
+    const cessation = source ? timeMinutes(source) : null;
+    const earliest = scenarioEarliest.value && /^\d{2}:\d{2}$/.test(scenarioEarliest.value)
+      ? (() => { const [h,m] = scenarioEarliest.value.split(':').map(Number); return h * 60 + m; })()
+      : null;
+    const minimumOvers = Number(document.getElementById('minOversPerSide')?.value);
+    const timePerOver = selectedTimePerOver();
+    const missing = [];
+    if (!source) missing.push('select the applicable cessation-time source');
+    if (cessation == null) missing.push('complete the selected Appendix A cessation-time calculation');
+    if (earliest == null) missing.push('enter the earliest proposed recommencement time');
+    if (!Number.isInteger(minimumOvers) || minimumOvers < 1) missing.push('set a valid Minimum Overs per Side in Match Setup');
+    if (timePerOver == null) missing.push('select a competition and valid Time per Over');
+    if (missing.length) {
+      scenarioSummary.textContent = 'To generate scenarios: ' + missing.join('; ') + '.';
+      scenarioRows.innerHTML = '<tr><td colspan="4">Complete the scenario inputs to generate the table.</td></tr>';
+      return;
+    }
+    let cessationTimeline = cessation;
+    if (earliest > cessationTimeline) cessationTimeline += 1440;
+    if (earliest >= cessationTimeline) {
+      scenarioSummary.textContent = 'The proposed recommencement time must be before the selected cessation time.';
+      scenarioRows.innerHTML = '<tr><td colspan="4">Check the recommencement and cessation times.</td></tr>';
+      return;
+    }
+    const cutOff = cessationTimeline - minimumOvers * timePerOver;
+    const finalWindowStart = cessationTimeline - 15;
+    const scenarioTimes = [];
+    for (let t = earliest; t < finalWindowStart; t += 15) scenarioTimes.push(t);
+    if (finalWindowStart >= earliest) scenarioTimes.push(finalWindowStart);
+    else scenarioTimes.push(earliest);
+    for (let t = finalWindowStart + 5; t <= cessationTimeline; t += 5) {
+      if (t > earliest) scenarioTimes.push(t);
+    }
+    if (!scenarioTimes.length || scenarioTimes[0] !== earliest) scenarioTimes.unshift(earliest);
+    const uniqueTimes = [...new Set(scenarioTimes)].filter(t => t >= earliest && t <= cessationTimeline).sort((a,b) => a-b);
+    const rows = uniqueTimes.map(restart => {
+      const available = Math.max(0, cessationTimeline - restart);
+      const overs = Math.floor(available / timePerOver + 1e-9);
+      const achievable = restart <= cutOff + 1e-9 && overs >= minimumOvers;
+      const outcome = achievable ? 'Minimum overs achievable' : 'Draw';
+      return '<tr' + (achievable ? '' : ' class="scenario-draw"') + '><td>' + formatScenarioTime(restart) + '</td><td>' + available + ' min</td><td>' + overs + '</td><td>' + outcome + '</td></tr>';
+    });
+    scenarioSummary.textContent = 'Cessation: ' + formatScenarioTime(cessationTimeline) +
+      ' · Minimum overs: ' + minimumOvers +
+      ' · Minimum-overs cut-off: ' + formatScenarioTime(cutOff) +
+      ' · Time per over: ' + timePerOver + ' min. ' +
+      'The final 15 minutes are shown in 5-minute increments.';
+    scenarioRows.innerHTML = rows.join('') || '<tr><td colspan="4">No recommencement scenarios fall within the selected period.</td></tr>';
+  };
+  if (scenarioSource) scenarioSource.addEventListener('change', updateScenarioTable);
+  if (scenarioEarliest) scenarioEarliest.addEventListener('input', updateScenarioTable);
+  const minimumOversField = document.getElementById('minOversPerSide');
+  if (minimumOversField) minimumOversField.addEventListener('input', updateScenarioTable);
+  const matchTypeField = document.getElementById('matchType');
+  if (matchTypeField) matchTypeField.addEventListener('change', updateScenarioTable);
   const resetButton = document.getElementById('resetAppendixA');
   if (resetButton) resetButton.addEventListener('click', () => {
     document.querySelectorAll('[data-calc]').forEach(el => { el.value = ''; });
     if (competitionSelect) competitionSelect.value = '';
+    if (scenarioSource) scenarioSource.value = '';
+    if (scenarioEarliest) scenarioEarliest.value = '';
     updateCompetitionRate();
+    updateScenarioTable();
   });
   document.querySelectorAll('[data-calc]').forEach(el => {
     el.addEventListener('input', update);
@@ -1647,34 +1811,32 @@ if (navigator.onLine) setTimeout(() => uploadPendingMatches({ automatic: true })
 const appTabButtons = Array.from(document.querySelectorAll('[data-app-tab]'));
 const appTabPanels = appTabButtons.map(button => document.getElementById(button.getAttribute('aria-controls')));
 function activateAppTab(name, moveFocus = false) {
-  appTabButtons.forEach((button, index) => {
+  let activeButton = null;
+  appTabButtons.forEach(button => {
     const selected = button.dataset.appTab === name;
     button.classList.toggle('active', selected);
     button.setAttribute('aria-selected', String(selected));
     button.tabIndex = selected ? 0 : -1;
-    if (selected && moveFocus) button.focus();
-    const panel = appTabPanels[index];
-    if (panel) panel.hidden = !selected;
-  });
-}
-appTabButtons.forEach((button, index) => {
-  button.addEventListener('click', () => activateAppTab(button.dataset.appTab));
-  button.addEventListener('keydown', event => {
-    let next = null;
-    if (event.key === 'ArrowRight') next = (index + 1) % appTabButtons.length;
-    if (event.key === 'ArrowLeft') next = (index - 1 + appTabButtons.length) % appTabButtons.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = appTabButtons.length - 1;
-    if (next !== null) {
-      event.preventDefault();
-      activateAppTab(appTabButtons[next].dataset.appTab, true);
+    if (selected) {
+      activeButton = button;
+      if (moveFocus) button.focus();
     }
   });
-});
 
-
-// Version 2.0 · Build 1.0.10: compact and expanded DLS form presentation.
-// The same live form controls are retained; only presentation classes change.
+  // DLS 6.0 and Dev Form intentionally share the same live form controls.
+  // This preserves a single set of IDs, event handlers, validation and state.
+  const activePanelId = activeButton?.getAttribute('aria-controls');
+  [...new Set(appTabPanels)].forEach(panel => {
+    if (panel) panel.hidden = panel.id !== activePanelId;
+  });
+  const dlsPanel = document.getElementById('tab-dls');
+  if (dlsPanel && activeButton) dlsPanel.setAttribute('aria-labelledby', activeButton.id);
+  const matchForm = document.getElementById('matchForm');
+  // The DLS form defaults to compact mode; its own button switches presentation.
+  if (matchForm && name !== 'dls') matchForm.classList.remove('dev-form-compact');
+  const results = document.getElementById('results');
+  if (results && name !== 'dls') results.classList.remove('dev-results-compact');
+}
 const formModeButton = document.getElementById('formModeButton');
 const matchFormElement = document.getElementById('matchForm');
 const resultsElement = document.getElementById('results');
@@ -1690,3 +1852,18 @@ function setFormMode(compact) {
 }
 setFormMode(true);
 formModeButton?.addEventListener('click', () => setFormMode(!compactFormMode));
+
+appTabButtons.forEach((button, index) => {
+  button.addEventListener('click', () => activateAppTab(button.dataset.appTab));
+  button.addEventListener('keydown', event => {
+    let next = null;
+    if (event.key === 'ArrowRight') next = (index + 1) % appTabButtons.length;
+    if (event.key === 'ArrowLeft') next = (index - 1 + appTabButtons.length) % appTabButtons.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = appTabButtons.length - 1;
+    if (next !== null) {
+      event.preventDefault();
+      activateAppTab(appTabButtons[next].dataset.appTab, true);
+    }
+  });
+});
