@@ -606,3 +606,18 @@
 }
 .par-score-content{padding-top:12px}
 .par-score-details:not([open]){padding-bottom:12px}
+
+
+/* Dev results: replace resource chips with direct report actions. */
+.report-launch-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:9px;
+  margin:12px 0 16px;
+}
+.report-launch-actions .button{
+  min-width:150px;
+  flex:0 0 auto;
+}
