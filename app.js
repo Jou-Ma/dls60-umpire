@@ -630,9 +630,6 @@ function renderTable(type) {
   }
   tbody.appendChild(fragment);
   $('exportCsv').dataset.table = type;
-  $('createParScoreReport').textContent = type === 'overs'
-    ? 'Create Over-by-over Report'
-    : 'Create Ball-by-ball Report';
 }
 
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => renderTable(tab.dataset.table)));
@@ -643,7 +640,6 @@ function clearOutput() {
   $('createOverByOverReport')?.setAttribute('disabled', '');
   $('createBallByBallReport')?.setAttribute('disabled', '');
   $('exportScenario').disabled = true;
-  $('createParScoreReport')?.setAttribute('disabled', '');
   $('calculatedSecondOvers').textContent = '—';
   $('furtherRunsBox')?.classList.add('hidden');
   $('furtherRunsValue').textContent = '—';
