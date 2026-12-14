@@ -1286,7 +1286,7 @@ function createTestReportHtml() {
     : formatOvers(readiness.finalOvers);
   const firstInterruptionLines = firstEvents.map(event =>
     '<p class="event-line">Score at interruption: ' + escapeHtml(event.scoreAtEvent ?? '—') + '/' + escapeHtml(event.wickets ?? '—') +
-    ' after ' + escapeHtml(formatOvers(event.oversBowled)) + ' overs; ' + escapeHtml(formatOvers(event.oversLost)) + ' overs lost.</p>'
+    ' after ' + escapeHtml(formatOvers(event.oversBowled)) + ' overs; ' + escapeHtml(event.allRemainingLost ? 'all remaining' : formatOvers(event.oversLost)) + ' overs lost.</p>'
   ).join('') || '<p class="event-line muted">No first-innings interruptions recorded.</p>';
   const secondInterruptionLines = secondEvents.map(event =>
     '<p class="event-line">Score at interruption: ' + escapeHtml(event.scoreAtEvent ?? '—') + '/' + escapeHtml(event.wickets ?? '—') +
@@ -1341,10 +1341,12 @@ function createTestReportHtml() {
 $('createTestReport').addEventListener('click', () => {
   let preview = null;
   try {
+    // Collect details before opening the preview tab. Opening a tab first can
+    // move focus away and cause browsers to suppress the subsequent prompts.
+    if (!promptDlsReportDetails()) return;
     preview = window.open('', '_blank');
-    if (!promptDlsReportDetails()) { if (preview) preview.close(); return; }
-    const reportHtml = createTestReportHtml();
     if (!preview) throw new Error('The report preview was blocked. Allow pop-ups for this app and try again.');
+    const reportHtml = createTestReportHtml();
     preview.document.open();
     preview.document.write(reportHtml);
     preview.document.close();
