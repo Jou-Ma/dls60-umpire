@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { determineReportOutcome, canDisplayCurrentDlsPosition } from '../report.js';
+import { determineReportOutcome, canDisplayCurrentDlsPosition, describeReportOutcome, getReportTarget, getReportTargetOvers, hasFurtherRunsRequired } from '../report.js';
 
 const t20 = { target: 26, minOversPerSide: 5, firstRemainingOvers: '20.0' };
 
@@ -128,32 +128,33 @@ test('a first innings all out before the minimum is treated as completed', () =>
   assert.equal(outcome.code, 'target-achieved');
 });
 
+
 test('current DLS position is eligible by default when no second-innings interruption is captured', () => {
-  assert.equal(canDisplayCurrentDlsPosition({ secondEvents: [], minOversPerSide: 20 }), true);
+  assert.equal(canDisplayCurrentDlsPosition({ secondEvents: [], minOversPerSide: 5 }), true);
 });
 
-test('current DLS position is hidden before the ODI minimum, including 19.1 overs', () => {
+test('current DLS position is hidden when an interruption is before the minimum overs', () => {
   assert.equal(canDisplayCurrentDlsPosition({
-    secondEvents: [{ oversBowled: 19 + 1 / 6 }],
-    minOversPerSide: 20
+    secondEvents: [{ oversBowled: 0 + 1 / 6 }],
+    minOversPerSide: 5
   }), false);
 });
 
-test('current DLS position is eligible exactly at the ODI minimum of 20 overs', () => {
+test('current DLS position is eligible exactly at the minimum overs', () => {
   assert.equal(canDisplayCurrentDlsPosition({
-    secondEvents: [{ oversBowled: 20 }],
-    minOversPerSide: 20
+    secondEvents: [{ oversBowled: 5 }],
+    minOversPerSide: 5
   }), true);
 });
 
-test('current DLS position is eligible after the ODI minimum', () => {
+test('current DLS position is eligible after the minimum overs', () => {
   assert.equal(canDisplayCurrentDlsPosition({
-    secondEvents: [{ oversBowled: 20 + 1 / 6 }],
-    minOversPerSide: 20
+    secondEvents: [{ oversBowled: 5 + 1 / 6 }],
+    minOversPerSide: 5
   }), true);
 });
 
-test('an early completed result remains displayable even when the interim position is hidden', () => {
+test('an early winning result remains displayable even when the interim position is not eligible', () => {
   const outcome = determineReportOutcome({
     result: t20, finalRuns: 26, wicketsLost: 0, finalOvers: 1 / 6
   });
@@ -164,8 +165,117 @@ test('an early completed result remains displayable even when the interim positi
   }), false);
 });
 
-test('current DLS position is hidden when the minimum is unavailable after an interruption', () => {
+test('current DLS position is hidden if the minimum is unavailable after an interruption', () => {
   assert.equal(canDisplayCurrentDlsPosition({
-    secondEvents: [{ oversBowled: 20 }]
+    secondEvents: [{ oversBowled: 6 }]
+  }), false);
+});
+
+
+test('report target uses the stoppage par when the recorded finish is at that interruption', () => {
+  const result = { target: 77, ballRows: [{ par: ['--', '--', '--', 68] }] };
+  const secondEvents = [{
+    oversBowled: 9 + 1 / 6, scoreAtEvent: 90, wickets: 3,
+    oversLost: 5, allRemainingLost: false
+  }];
+  assert.equal(getReportTarget({
+    result, finalRuns: 90, wicketsLost: 3, secondEvents, finalOvers: 9 + 1 / 6
+  }), 68);
+});
+
+test('report target overs use the exact stoppage over.ball when play ends there', () => {
+  const result = { target: 68, finalSecondOvers: 10 };
+  const secondEvents = [{ oversBowled: 9 + 1 / 6, scoreAtEvent: 90, wickets: 3, oversLost: 5 }];
+  assert.equal(getReportTargetOvers({
+    result, finalRuns: 90, wicketsLost: 3, secondEvents, finalOvers: 9 + 1 / 6
+  }), 9 + 1 / 6);
+});
+
+test('report target overs use revised allocation when play resumes', () => {
+  const result = { target: 77, finalSecondOvers: 10 };
+  const secondEvents = [{ oversBowled: 9 + 1 / 6, scoreAtEvent: 90, wickets: 3, oversLost: 5 }];
+  assert.equal(getReportTargetOvers({
+    result, finalRuns: 90, wicketsLost: 3, secondEvents, finalOvers: 10
+  }), 10);
+});
+
+test('report target remains revised target when play resumes after interruption', () => {
+  const result = { target: 77, ballRows: [{ par: ['--', '--', '--', 68] }] };
+  const secondEvents = [{
+    oversBowled: 9 + 1 / 6, scoreAtEvent: 90, wickets: 3,
+    oversLost: 5, allRemainingLost: false
+  }];
+  assert.equal(getReportTarget({
+    result, finalRuns: 90, wicketsLost: 3, secondEvents, finalOvers: 10
+  }), 77);
+});
+
+test('numeric-loss interruption result uses the DLS par at the stoppage when the match ends there', () => {
+  const result = {
+    target: 77,
+    ballRows: [{ oversRemaining: '0.5', par: ['--', '--', '--', 68] }]
+  };
+  const outcome = describeReportOutcome({
+    result,
+    finalRuns: 90,
+    wicketsLost: 3,
+    chasingTeam: 'Team 2',
+    defendingTeam: 'Team 1',
+    finalOvers: 9 + 1 / 6,
+    secondEvents: [{
+      oversBowled: 9 + 1 / 6,
+      scoreAtEvent: 90,
+      wickets: 3,
+      oversLost: 5,
+      allRemainingLost: false
+    }]
+  });
+  assert.equal(outcome, 'DLS Target: 68 · Team 2 Final Score: 90/3 · Team 2 won by 22 runs.');
+});
+
+test('numeric-loss interruption is not treated as terminal when play resumed', () => {
+  const result = {
+    target: 77,
+    ballRows: [{ oversRemaining: '0.5', par: ['--', '--', '--', 68] }]
+  };
+  const outcome = describeReportOutcome({
+    result,
+    finalRuns: 90,
+    wicketsLost: 3,
+    chasingTeam: 'Team 2',
+    defendingTeam: 'Team 1',
+    finalOvers: 10,
+    secondEvents: [{
+      oversBowled: 9 + 1 / 6,
+      scoreAtEvent: 90,
+      wickets: 3,
+      oversLost: 5,
+      allRemainingLost: false
+    }]
+  });
+  assert.equal(outcome, 'DLS Target: 77 · Team 2 Final Score: 90/3 · Team 2 won by 14 runs.');
+});
+
+test('Further Runs Required is hidden when zero runs are required', () => {
+  assert.equal(hasFurtherRunsRequired({
+    secondEvent: { scoreAtEvent: 90 },
+    furtherOvers: '0.5',
+    furtherRuns: 0
+  }), false);
+});
+
+test('Further Runs Required remains visible when positive runs are required', () => {
+  assert.equal(hasFurtherRunsRequired({
+    secondEvent: { scoreAtEvent: 70 },
+    furtherOvers: '0.5',
+    furtherRuns: 7
+  }), true);
+});
+
+test('Further Runs Required is hidden when no overs remain', () => {
+  assert.equal(hasFurtherRunsRequired({
+    secondEvent: { scoreAtEvent: 70 },
+    furtherOvers: '0.0',
+    furtherRuns: 7
   }), false);
 });
