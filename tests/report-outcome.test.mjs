@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { determineReportOutcome } from '../report.js';
+
+const t20 = { target: 26, minOversPerSide: 5, firstRemainingOvers: '20.0' };
+
+test('0.0 overs, no target and not all out is No Result', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 0, wicketsLost: 0, finalOvers: 0 });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('winning target reached before minimum overs is a result', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 26, wicketsLost: 0, finalOvers: 1 + 2 / 6 });
+  assert.equal(outcome.code, 'target-achieved');
+});
+
+test('all out before minimum overs is a result', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 12, wicketsLost: 10, finalOvers: 3 + 4 / 6 });
+  assert.equal(outcome.code, 'all-out');
+});
+
+test('nine wickets down before minimum overs is not all out', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 12, wicketsLost: 9, finalOvers: 4 + 5 / 6 });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('exactly the minimum overs qualifies', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 20, wicketsLost: 4, finalOvers: 5.0 });
+  assert.equal(outcome.code, 'target-not-achieved');
+});
+
+test('one ball short of the minimum does not qualify', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 20, wicketsLost: 4, finalOvers: 4.5 });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('winning target may be reached at 0.0 overs', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 26, wicketsLost: 0, finalOvers: 0 });
+  assert.equal(outcome.code, 'target-achieved');
+});
+
+test('a completed reduced allocation below the minimum is No Result', () => {
+  const outcome = determineReportOutcome({ result: { ...t20, finalSecondOvers: '4.0' }, finalRuns: 20, wicketsLost: 3, finalOvers: 4.0 });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('overs must be supplied when neither early-result exception applies', () => {
+  const outcome = determineReportOutcome({ result: t20, finalRuns: 20, wicketsLost: 3, finalOvers: null });
+  assert.equal(outcome.code, 'missing-overs');
+});
+
+test('first-innings all-remaining-lost uses overs actually faced, not zero overs available', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, firstRemainingOvers: '0.0' },
+    finalRuns: 26, wicketsLost: 0, finalOvers: 1.0,
+    firstEvents: [{ allRemainingLost: true, oversBowled: 5 + 1 / 6, wickets: 5 }]
+  });
+  assert.equal(outcome.code, 'target-achieved');
+  assert.equal(outcome.firstOversFaced, '5.1');
+});
+
+test('first innings below minimum remains No Result even if the chase reaches target', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, firstRemainingOvers: '0.0' },
+    finalRuns: 26, wicketsLost: 0, finalOvers: 5.0,
+    firstEvents: [{ allRemainingLost: true, oversBowled: 4 + 5 / 6, wickets: 5 }]
+  });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('ODI minimum is 20 overs, not a hard-coded T20 minimum', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, minOversPerSide: 20, firstRemainingOvers: '50.0' },
+    finalRuns: 20, wicketsLost: 2, finalOvers: 19 + 5 / 6
+  });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('custom match minimum is respected', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, minOversPerSide: 10, firstRemainingOvers: '40.0' },
+    finalRuns: 20, wicketsLost: 2, finalOvers: 10.0
+  });
+  assert.equal(outcome.code, 'target-not-achieved');
+});
+
+test('first-innings minimum is checked using the decimal overs value returned by the engine', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, minOversPerSide: 20, firstRemainingOvers: 19 + 5 / 6 },
+    finalRuns: 100, wicketsLost: 2, finalOvers: 20
+  });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('all-remaining-overs-lost stoppage at or above DLS par is a result before minimum overs', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, ballRows: [{ par: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25] }] },
+    finalRuns: 20, wicketsLost: 2, finalOvers: 2,
+    secondEvents: [{ allRemainingLost: true, scoreAtEvent: 25, wickets: 2 }]
+  });
+  assert.equal(outcome.code, 'interruption-result');
+});
+
+test('all-remaining-overs-lost stoppage below DLS par remains No Result before minimum overs', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, ballRows: [{ par: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25] }] },
+    finalRuns: 20, wicketsLost: 2, finalOvers: 2,
+    secondEvents: [{ allRemainingLost: true, scoreAtEvent: 24, wickets: 2 }]
+  });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('the Bangladesh-South Africa style case is No Result at 0.0 overs', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, firstRemainingOvers: '0.0' },
+    finalRuns: 0, wicketsLost: 0, finalOvers: 0,
+    firstEvents: [{ allRemainingLost: true, oversBowled: 5 + 1 / 6, wickets: 5 }]
+  });
+  assert.equal(outcome.code, 'no-result');
+});
+
+test('a first innings all out before the minimum is treated as completed', () => {
+  const outcome = determineReportOutcome({
+    result: { ...t20, firstRemainingOvers: '0.0' },
+    finalRuns: 26, wicketsLost: 0, finalOvers: 1,
+    firstEvents: [{ allRemainingLost: true, oversBowled: 4 + 2 / 6, wickets: 10 }]
+  });
+  assert.equal(outcome.code, 'target-achieved');
+});
