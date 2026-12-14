@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { determineReportOutcome } from '../report.js';
+import { determineReportOutcome, canDisplayCurrentDlsPosition } from '../report.js';
 
 const t20 = { target: 26, minOversPerSide: 5, firstRemainingOvers: '20.0' };
 
@@ -126,4 +126,46 @@ test('a first innings all out before the minimum is treated as completed', () =>
     firstEvents: [{ allRemainingLost: true, oversBowled: 4 + 2 / 6, wickets: 10 }]
   });
   assert.equal(outcome.code, 'target-achieved');
+});
+
+test('current DLS position is eligible by default when no second-innings interruption is captured', () => {
+  assert.equal(canDisplayCurrentDlsPosition({ secondEvents: [], minOversPerSide: 20 }), true);
+});
+
+test('current DLS position is hidden before the ODI minimum, including 19.1 overs', () => {
+  assert.equal(canDisplayCurrentDlsPosition({
+    secondEvents: [{ oversBowled: 19 + 1 / 6 }],
+    minOversPerSide: 20
+  }), false);
+});
+
+test('current DLS position is eligible exactly at the ODI minimum of 20 overs', () => {
+  assert.equal(canDisplayCurrentDlsPosition({
+    secondEvents: [{ oversBowled: 20 }],
+    minOversPerSide: 20
+  }), true);
+});
+
+test('current DLS position is eligible after the ODI minimum', () => {
+  assert.equal(canDisplayCurrentDlsPosition({
+    secondEvents: [{ oversBowled: 20 + 1 / 6 }],
+    minOversPerSide: 20
+  }), true);
+});
+
+test('an early completed result remains displayable even when the interim position is hidden', () => {
+  const outcome = determineReportOutcome({
+    result: t20, finalRuns: 26, wicketsLost: 0, finalOvers: 1 / 6
+  });
+  assert.equal(outcome.code, 'target-achieved');
+  assert.equal(canDisplayCurrentDlsPosition({
+    secondEvents: [{ oversBowled: 1 / 6 }],
+    minOversPerSide: 5
+  }), false);
+});
+
+test('current DLS position is hidden when the minimum is unavailable after an interruption', () => {
+  assert.equal(canDisplayCurrentDlsPosition({
+    secondEvents: [{ oversBowled: 20 }]
+  }), false);
 });
