@@ -707,7 +707,9 @@ function getReportReadiness() {
     finalRunsRaw: $('secondFinalRuns').value,
     wicketsRaw: $('secondFinalWickets').value,
     oversRaw: $('secondFinalOvers').value,
-    secondEvents: currentInput?.secondEvents || []
+    secondEvents: currentInput?.secondEvents || [],
+    firstEvents: currentInput?.firstEvents || [],
+    minOversPerSide: currentInput?.minOversPerSide ?? currentResult?.minOversPerSide
   });
 }
 
@@ -762,7 +764,7 @@ function createReportHtml() {
     ? new Date(`${dateValue}T12:00:00`).toLocaleDateString('en-ZA', { day:'numeric', month:'short', year:'numeric' })
     : new Date().toLocaleDateString('en-ZA', { day:'numeric', month:'short', year:'numeric' });
   const capturedBy = $('reportCapturerFullName').value.trim();
-  const resultText = describeReportOutcome({ result: currentResult, finalRuns, wicketsLost, chasingTeam: team2, defendingTeam: team1, secondEvents: currentInput.secondEvents || [] });
+  const resultText = describeReportOutcome({ result: currentResult, finalRuns, wicketsLost, chasingTeam: team2, defendingTeam: team1, secondEvents: currentInput.secondEvents || [], reportOutcome: readiness.reportOutcome });
   const matchTitle = currentInput.matchName || `${team1} vs ${team2}`;
   const firstEvents = Array.isArray(currentInput.firstEvents) ? currentInput.firstEvents : [];
   const secondEvents = Array.isArray(currentInput.secondEvents) ? currentInput.secondEvents : [];
@@ -880,7 +882,8 @@ function createReportPdfBlob() {
   const penaltyRuns = Number(currentInput.penaltyRuns || 0);
   const resultText = describeReportOutcome({
     result: currentResult, finalRuns: ready.finalRuns, wicketsLost: ready.wicketsLost,
-    chasingTeam: team2, defendingTeam: team1, secondEvents: currentInput.secondEvents || []
+    chasingTeam: team2, defendingTeam: team1, secondEvents: currentInput.secondEvents || [],
+    reportOutcome: ready.reportOutcome
   });
   const firstEvents = Array.isArray(currentInput.firstEvents) ? currentInput.firstEvents : [];
   const secondEvents = Array.isArray(currentInput.secondEvents) ? currentInput.secondEvents : [];
@@ -1027,32 +1030,7 @@ function createReportPdfBlob() {
   const preparedBy = $('reportCapturerFullName').value.trim();
   if (preparedBy) paragraph('Report prepared by: '+preparedBy, {size:8.5,color:muted,gap:3});
 
-  // Append the complete ball-by-ball par-score reference table on a fresh final page.
-  finishPage();
-  y = 52;
-  section('Ball-by-ball par score references');
-  const ballRows = Array.isArray(currentResult.ballRows) ? currentResult.ballRows : [];
-  const ballCols = [L+5, L+43, L+82, L+120, L+158, L+196, L+234, L+272, L+310, L+348, L+386, L+424];
-  const ballHeaders = ['OVERS','LEFT','0 WKTS','1 WKTS','2 WKTS','3 WKTS','4 WKTS','5 WKTS','6 WKTS','7 WKTS','8 WKTS','9 WKTS'];
-  const drawBallHeader = () => {
-    rect(L, y, R-L, 20, navy);
-    ballHeaders.forEach((label, index) => centeredText(label, ballCols[index]+19, y+6, 6.3, 'F2', white));
-    y += 20;
-  };
-  drawBallHeader();
-  ballRows.forEach((row, index) => {
-    const pageBeforeRow = pageNo;
-    ensure(19);
-    if (pageNo !== pageBeforeRow) drawBallHeader();
-    if (index % 2 === 0) rect(L, y, R-L, 19, '0.96 0.97 0.98');
-    const values = [row.oversBowled, row.oversRemaining, ...(Array.isArray(row.par) ? row.par : [])];
-    values.slice(0, 12).forEach((value, colIndex) => {
-      centeredText(value == null ? '--' : String(value), ballCols[colIndex]+19, y+5.5, 6.5, 'F1', ink);
-    });
-    rule(L, y+19, R, '0.87 0.89 0.91', 0.4);
-    y += 19;
-  });
-
+  // Finalise the DLS Match Report without embedding the separate ball-by-ball report.
   finishPage();
   const objs = [];
   objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
