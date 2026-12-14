@@ -38,7 +38,7 @@ setConnectionStatus();
 // Footer and exported match metadata use the single release definition.
 const versionLabel = `Version ${RELEASE.version} · Build ${RELEASE.build}`;
 const versionFooter = $('appVersion');
-if (versionFooter) versionFooter.textContent = `DEVELOPMENT · ${versionLabel}`;
+if (versionFooter) versionFooter.textContent = `PRODUCTION · ${versionLabel}`;
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(() => {}));
