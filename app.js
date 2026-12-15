@@ -38,7 +38,7 @@ setConnectionStatus();
 // Footer and exported match metadata use the single release definition.
 const versionLabel = `Version ${RELEASE.version} · Build ${RELEASE.build}`;
 const versionFooter = $('appVersion');
-if (versionFooter) versionFooter.textContent = `PRODUCTION · ${versionLabel}`;
+if (versionFooter) versionFooter.textContent = `DEVELOPMENT · ${versionLabel}`;
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(() => {}));
@@ -538,7 +538,7 @@ function displayResult(input, result, { scroll = true, resetReport = false } = {
     secondEvents: input.secondEvents,
     minOversPerSide: input.minOversPerSide
   });
-  const showLiveOutcome = !!liveOutcome && (currentPositionEligible || isMatchResult);
+  const showLiveOutcome = !!liveOutcome && (currentPositionEligible || isMatchResult || input.secondEvents?.length > 0);
   // Keep the revised innings target visible after a numeric overs-lost entry.
   // The live par score is a separate match-position indicator, not a replacement
   // for the revised target. Only a completed result uses the stoppage par as
