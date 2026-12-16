@@ -1042,7 +1042,7 @@ function createReportPdfBlob() {
   y = targetTop + 70;
 
   section('Result', 0);
-  const resultLines = wrap(resultText, 84);
+  const resultLines = wrap(resultText.replaceAll(' · ', ' | '), 84);
   const resultHeight = Math.max(42, resultLines.length*14+18);
   rect(L, y, R-L, resultHeight, rowFill);
   resultLines.forEach((line, index) => text(line, L+16, y+14+index*14, 10, 'F2', ink));
