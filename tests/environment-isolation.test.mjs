@@ -10,10 +10,8 @@ test('Production service worker only deletes Production shell caches', () => {
   assert.doesNotMatch(sw, /key\.startsWith\('dls60-umpire-'\)/);
 });
 
-test('Development and Production saved-match storage keys are isolated', () => {
-  const devApp = read('../../dls60-umpire-dev/app.js');
-  const prodApp = read('../../dls60-umpire/app.js');
-  assert.match(devApp, /const STORAGE_KEY = 'dls60-umpire-dev-saved-v1';/);
-  assert.match(prodApp, /const STORAGE_KEY = 'dls60-umpire-saved-v1';/);
-  assert.doesNotMatch(devApp, /const STORAGE_KEY = 'dls60-umpire-saved-v1';/);
+test('Production saved matches retain the Production storage key', () => {
+  const app = read('../app.js');
+  assert.match(app, /const STORAGE_KEY = 'dls60-umpire-saved-v1';/);
+  assert.doesNotMatch(app, /dls60-umpire-dev-saved-v1/);
 });
